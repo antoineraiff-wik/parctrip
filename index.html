@@ -13,7 +13,7 @@ body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;backgro
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
-header.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--bd);display:flex;gap:10px;align-items:center;padding:8px 16px;flex-wrap:wrap}
+header.top{position:sticky;top:0;z-index:900;background:var(--card);border-bottom:1px solid var(--bd);display:flex;gap:10px;align-items:center;padding:8px 16px;flex-wrap:wrap}
 .logo{font-weight:800;font-size:17px;letter-spacing:-.3px;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .sp{flex:1}
 select,input[type=text],input[type=number],input[type=date],input[type=time],input[type=url],input[type=password],input[type=search],textarea{background:var(--card);border:1px solid var(--bd);border-radius:9px;padding:7px 10px;width:100%;outline:none}
@@ -29,7 +29,7 @@ header select{width:auto;max-width:260px;font-weight:600}
 .ib:hover{background:var(--ac-s);opacity:1}
 .sync{font-size:12px;color:var(--mut);padding:3px 9px;border:1px solid var(--bd);border-radius:20px;white-space:nowrap}
 .sync.ok{color:var(--ok)} .sync.pend{color:var(--warn)} .sync.err{color:var(--bad)}
-nav.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 16px 0;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:53px;z-index:19}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 16px 0;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:53px;z-index:899}
 nav.tabs button{border:0;background:transparent;padding:9px 13px;border-bottom:3px solid transparent;font-weight:600;color:var(--mut);white-space:nowrap;border-radius:8px 8px 0 0}
 nav.tabs button:hover{color:var(--tx)}
 nav.tabs button.on{color:var(--ac);border-bottom-color:var(--ac)}
@@ -75,7 +75,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .rk{width:36px;height:36px;border-radius:50%;background:var(--ac);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
 .rk.no{background:var(--bd);color:var(--mut)}
 .maplayout{display:grid;grid-template-columns:340px 1fr;gap:12px}
-#map{height:calc(100vh - 190px);min-height:420px;border-radius:var(--r);border:1px solid var(--bd);background:var(--card)}
+#map{position:relative;z-index:0;isolation:isolate;height:calc(100vh - 190px);min-height:420px;border-radius:var(--r);border:1px solid var(--bd);background:var(--card)}
 .mapside{max-height:calc(100vh - 190px);overflow:auto;display:flex;flex-direction:column;gap:8px}
 .pin{background:var(--ac);border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);width:30px;height:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .pin span{transform:rotate(45deg);font-size:15px}
@@ -88,22 +88,46 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);font-weight:600}
 .fld.w2{grid-column:1/-1}
 .fld input[type=checkbox]{width:20px;height:20px}
-.ov{position:fixed;inset:0;background:rgba(10,12,30,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
+.ov{position:fixed;inset:0;background:rgba(10,12,30,.55);z-index:2000;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
 .modal{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:560px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 .modal.wide{max-width:720px}
 .modal h3{font-size:17px;margin-bottom:12px}
 .mf{display:flex;gap:8px;margin-top:14px;align-items:center}
-#gate{position:fixed;inset:0;z-index:100;background:linear-gradient(135deg,#2b1f6e,#00897e);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#gate{position:fixed;inset:0;z-index:4000;background:linear-gradient(135deg,#2b1f6e,#00897e);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 #gate .box{background:var(--card);border-radius:18px;padding:26px;max-width:460px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4)}
 #gate .box .btn{display:block;width:100%;margin-top:8px;text-align:center}
-#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:10px;z-index:200;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:10px;z-index:3000;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1}
-.lb{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:150;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;padding:12px}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:2500;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;padding:12px}
 .lb img{max-width:94vw;max-height:84vh;border-radius:8px}
 .stars{color:#f5b301;letter-spacing:1px}
 .over{color:var(--bad)}
 @media(max-width:820px){.maplayout{grid-template-columns:1fr}.mapside{max-height:none}#map{height:420px}.fgrid{grid-template-columns:1fr}nav.tabs{top:96px}}
-@media print{header.top,nav.tabs,.toolbar,.acts,.btn,.ib{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none}}
+@page{size:A4;margin:14mm}
+@media print{
+:root,[data-theme=dark]{--bg:#fff;--card:#fff;--tx:#000;--mut:#555;--bd:#ddd;--sh:none}
+header.top,nav.tabs,.toolbar,.noprint,#toast{display:none!important}
+body{background:#fff;color:#000}main{padding:0;max-width:none}
+.card{box-shadow:none}
+}
+</style>
+<style id="repcss">
+.rp{background:#fff;color:#111;border:1px solid var(--bd);border-radius:10px;padding:28px 34px;max-width:900px;margin:0 auto;font:13px/1.45 Calibri,"Segoe UI",Arial,sans-serif}
+.rp h1{font-size:26px;margin:0 0 4px;color:#3b2a9a}
+.rp h2{font-size:17px;margin:22px 0 8px;padding-bottom:4px;border-bottom:2px solid #6d4aff;color:#3b2a9a}
+.rp h3{font-size:14px;margin:14px 0 6px;color:#222}
+.rp-sub{color:#555;margin-bottom:12px}
+.rp-t{width:100%;border-collapse:collapse;margin:4px 0 8px;font-size:12px}
+.rp-t th{background:#ece8ff;color:#2b1f6e;text-align:left;padding:5px 7px;border:1px solid #d6d0f5;font-size:11px;text-transform:none;letter-spacing:0}
+.rp-t td{padding:5px 7px;border:1px solid #dcdcea;vertical-align:top}
+.rp-t .n{text-align:right;white-space:nowrap}
+.rp-t tr.tot td{font-weight:700;background:#f4f2ff}
+.rp-mut{color:#777}
+.rp-kv td:first-child{width:30%;font-weight:700;background:#f7f6ff}
+.rp-ph{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rp-ph figure{margin:0;font-size:11px}.rp-ph img{width:100%;height:110px;object-fit:cover;border-radius:4px}
+.rp a{color:#4b32c8}
+@media print{.rp{border:0;padding:0;max-width:none;border-radius:0}.rp h2{break-after:avoid}.rp-t tr{break-inside:avoid}.rp-day{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -128,6 +152,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <div id="toast"></div>
 <div id="modalRoot"></div>
 <script>
+
 /* =====================  UTILITAIRES  ===================== */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -143,7 +168,7 @@ let toastT;
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 
 /* =====================  MODÈLE  ===================== */
-const KEYS = ['prog', 'budget', 'trans', 'places', 'todo', 'attr', 'media'];
+const KEYS = ['prog', 'budget', 'trans', 'places', 'todo', 'attr', 'media', 'stay', 'eat'];
 const KINDS = [['attraction','🎢 Attraction'],['parc','🎡 Entrée / parc'],['repas','🍽️ Repas'],['transport','🚆 Transport'],['hotel','🏨 Hébergement'],['show','🎭 Spectacle'],['pause','☕ Pause'],['autre','📌 Autre']];
 const KICON = Object.fromEntries(KINDS.map(([k, l]) => [k, l.split(' ')[0]]));
 const BCATS = ['Transport','Hébergement','Billets / Parcs','Restauration','Activités / Souvenirs','Autre'];
@@ -157,6 +182,11 @@ const AICON = Object.fromEntries(ATYPES.map(([k, l]) => [k, l.split(' ')[0]]));
 const ASTAT = ['À faire','Fait','Ignoré'];
 const APRIO = [['must','⭐ Incontournable'],['want','👍 Souhaité'],['bonus','🎁 Si temps']];
 const THRILL = [[1,'1 – Familial'],[2,'2 – Modéré'],[3,'3 – Intense'],[4,'4 – Très intense'],[5,'5 – Extrême']];
+const STYPES = [['hotel','🏨 Hôtel'],['parkhotel','🏰 Hôtel du parc'],['apart','🏠 Appart / location'],['camping','⛺ Camping / bungalow'],['hostel','🛏️ Auberge'],['autre','📍 Autre']];
+const SICON = Object.fromEntries(STYPES.map(([k, l]) => [k, l.split(' ')[0]]));
+const ETYPES = [['resto','🍽️ Restaurant'],['fast','🍔 Restauration rapide'],['inpark','🎡 Dans le parc'],['snack','🥨 Snack / boulangerie'],['pique','🧺 Pique-nique'],['autre','📍 Autre']];
+const EICON = Object.fromEntries(ETYPES.map(([k, l]) => [k, l.split(' ')[0]]));
+const RSTAT = ['Idée','À réserver','Réservé','Annulé'];
 const TCATS = ['Réservations','Documents','Bagages','Avant le départ','Sur place','Autre'];
 
 function newTrip(o = {}) {
@@ -168,10 +198,17 @@ function newTrip(o = {}) {
 function newDB() { return {v: 1, trips: [], del: {}}; }
 
 let DB = null;
-const UI = {tab: 'overview', tripId: null, attrSort: 'rank', attrF: {q: '', park: '', type: '', status: ''}, mapDay: '', todoF: 'all', addMode: false, geo: [], mediaF: ''};
+const UI = {rep: {on: {summary: 1, prog: 1, stay: 1, eat: 1, trans: 1, budget: 1, attr: 1, places: 1, todo: 1, media: 1}, photos: true}, tab: 'overview', tripId: null, attrSort: 'rank', attrF: {q: '', park: '', type: '', status: ''}, mapDay: '', todoF: 'all', addMode: false, geo: [], mediaF: ''};
 const T = () => DB.trips.find(t => t.id === UI.tripId);
 const C = k => T().c[k];
+function migrate() {
+  DB.trips.forEach(t => {
+    t.c = t.c || {}; KEYS.forEach(k => { if (!Array.isArray(t.c[k])) t.c[k] = []; }); t.del = t.del || {}; t.dayMeta = t.dayMeta || {};
+    t.c.budget.forEach(b => { if (b.unit === undefined) { b.unit = b.planned ?? ''; b.basis = b.basis || 'groupe'; b.qty = b.qty ?? 1; } });
+  });
+}
 function ensureTrip() {
+  migrate();
   if (!DB.trips.length) { UI.tripId = null; return; }
   if (!DB.trips.some(t => t.id === UI.tripId)) UI.tripId = (localStorage.getItem('parktrip_last') && DB.trips.find(t => t.id === localStorage.getItem('parktrip_last'))) ? localStorage.getItem('parktrip_last') : DB.trips[0].id;
 }
@@ -193,14 +230,34 @@ function dayIndex(d) { const t = T(); if (!t.start) return null; return Math.rou
 const money = n => { try { return new Intl.NumberFormat('fr-BE', {style: 'currency', currency: T()?.cur || 'EUR'}).format(n || 0); } catch (e) { return (n || 0).toFixed(2); } };
 const peopleArr = () => (T().people || '').split(',').map(x => x.trim()).filter(Boolean);
 
+/* ---- Budget prévisionnel ---- */
+const lineTotal = b => num(b.unit ?? b.planned) * ((b.qty === '' || b.qty == null) ? 1 : num(b.qty)) * (b.basis === 'personne' ? Math.max(1, peopleArr().length) : 1);
+const budgetTotal = () => C('budget').reduce((s, b) => s + lineTotal(b), 0);
+const eatTotal = e => num(e.pricePP) * (num(e.ppl) || Math.max(1, peopleArr().length));
+const nightsOf = s => (s.checkin && s.checkout) ? Math.max(0, Math.round((new Date(s.checkout + 'T00:00:00Z') - new Date(s.checkin + 'T00:00:00Z')) / 864e5)) : 0;
+const LINK = {
+  stay: ['Hébergement', s => num(s.price), s => 'Hébergement : ' + s.name, s => s.checkin],
+  eat: ['Restauration', eatTotal, e => 'Repas : ' + e.name, e => e.date],
+  trans: ['Transport', t => num(t.price), t => `Transport : ${t.from || ''} → ${t.to || ''}`, t => t.date]
+};
+function budgetFor(k, it, create) {
+  const t = T(); let b = t.c.budget.find(x => x.src === it.id); if (!b && !create) return false;
+  const [cat, amt, lab, dt] = LINK[k];
+  if (!b) { b = {id: uid(), src: it.id}; t.c.budget.push(b); }
+  Object.assign(b, {label: lab(it), cat, date: dt(it) || '', unit: it.status === 'Annulé' ? 0 : amt(it), basis: 'groupe', qty: 1, _u: now()}); delete t.del[b.id]; return true;
+}
+const inBudget = id => C('budget').some(b => b.src === id);
+
 /* ---- CRUD ---- */
 function upsert(k, it) {
   const arr = C(k); it._u = now(); const i = arr.findIndex(x => x.id === it.id);
   if (i < 0) arr.push(it); else arr[i] = it;
-  delete T().del[it.id]; persist(); render();
+  delete T().del[it.id]; if (LINK[k]) budgetFor(k, it, false); persist(); render();
 }
 function removeItem(k, id) {
-  const t = T(); t.c[k] = t.c[k].filter(x => x.id !== id); t.del[id] = now(); persist(); render();
+  const t = T(); t.c[k] = t.c[k].filter(x => x.id !== id); t.del[id] = now();
+  if (LINK[k]) { t.c.budget.filter(b => b.src === id).forEach(b => t.del[b.id] = now()); t.c.budget = t.c.budget.filter(b => b.src !== id); }
+  persist(); render();
 }
 function touchItem(k, id, patch) {
   const it = C(k).find(x => x.id === id); if (!it) return; Object.assign(it, patch); it._u = now(); persist(); render();
@@ -362,21 +419,23 @@ const COL = {
     {k: 'date', l: 'Date', t: 'date'}, {k: 'time', l: 'Début', t: 'time'}, {k: 'end', l: 'Fin', t: 'time'},
     {k: 'kind', l: 'Type', t: 'select', o: KINDS}, {k: 'title', l: 'Titre', t: 'text', req: 1, w: 2},
     {k: 'park', l: 'Parc / lieu', t: 'text', list: 'dl-parks'}, {k: 'attrId', l: 'Attraction liée', t: 'attr'},
+    {k: 'stayId', l: 'Hébergement / repas lié', t: 'stay', w: 2},
     {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
-  budget: {label: 'Budget', def: () => ({cat: 'Billets / Parcs'}), fields: [
+  budget: {label: 'Ligne de budget', def: () => ({cat: 'Billets / Parcs', basis: 'groupe', qty: 1}), fields: [
     {k: 'label', l: 'Libellé', t: 'text', req: 1, w: 2}, {k: 'cat', l: 'Catégorie', t: 'select', o: BCATS}, {k: 'date', l: 'Date', t: 'date'},
-    {k: 'planned', l: 'Prévu (total groupe)', t: 'number', num: 1}, {k: 'actual', l: 'Réel (total groupe)', t: 'number', num: 1},
-    {k: 'paidBy', l: 'Payé par', t: 'text'}, {k: 'notes', l: 'Notes', t: 'text'}]},
+    {k: 'basis', l: 'Base de calcul', t: 'select', o: [['groupe', 'Montant pour tout le groupe'], ['personne', 'Montant par personne']]},
+    {k: 'unit', l: 'Montant estimé', t: 'number', num: 1}, {k: 'qty', l: 'Quantité (jours, nuits, trajets…)', t: 'number', num: 1},
+    {k: 'notes', l: 'Notes / source de l\'estimation', t: 'text', w: 2}]},
   trans: {label: 'Transport', def: () => ({mode: 'voiture', status: 'À réserver'}), fields: [
     {k: 'mode', l: 'Mode', t: 'select', o: TMODES}, {k: 'status', l: 'Statut', t: 'select', o: TSTAT},
     {k: 'from', l: 'Départ', t: 'text'}, {k: 'to', l: 'Arrivée', t: 'text'},
     {k: 'date', l: 'Date', t: 'date'}, {k: 'time', l: 'Heure de départ', t: 'time'}, {k: 'arr', l: 'Heure d\'arrivée', t: 'time'},
-    {k: 'price', l: 'Prix total', t: 'number', num: 1}, {k: 'ref', l: 'Référence / n° de réservation', t: 'text'}, {k: 'link', l: 'Lien (billet, horaires…)', t: 'url'},
+    {k: 'price', l: 'Prix estimé (total groupe)', t: 'number', num: 1}, {k: 'ref', l: 'Référence / n° de réservation', t: 'text'}, {k: 'link', l: 'Lien (billet, horaires…)', t: 'url'},
     {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
   places: {label: 'Lieu', def: () => ({type: 'autre'}), fields: [
     {k: 'name', l: 'Nom', t: 'text', req: 1, w: 2}, {k: 'type', l: 'Type', t: 'select', o: PTYPES}, {k: 'day', l: 'Jour', t: 'date'},
     {k: 'time', l: 'Heure de passage', t: 'time'}, {k: 'address', l: 'Adresse', t: 'text'},
-    {k: 'lat', l: 'Latitude', t: 'number', num: 1, keep: 1}, {k: 'lng', l: 'Longitude', t: 'number', num: 1, keep: 1},
+    {k: 'lat', l: 'Latitude', t: 'number', num: 1, keep: 1}, {k: 'lng', l: 'Longitude', t: 'number', num: 1, keep: 1}, {k: '_geo', t: 'geo'},
     {k: 'url', l: 'Lien', t: 'url', w: 2}, {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
   todo: {label: 'ToDo', def: () => ({cat: 'Avant le départ', prio: '2', done: false}), fields: [
     {k: 'text', l: 'Tâche', t: 'text', req: 1, w: 2}, {k: 'cat', l: 'Catégorie', t: 'select', o: TCATS}, {k: 'prio', l: 'Priorité', t: 'select', o: [['1', '🔴 Haute'], ['2', '🟠 Normale'], ['3', '⚪ Basse']]},
@@ -390,16 +449,34 @@ const COL = {
     {k: 'inv', l: 'Inversions', t: 'number', num: 1}, {k: 'minH', l: 'Taille min. (cm)', t: 'number', num: 1},
     {k: 'wait', l: 'Attente estimée (min)', t: 'number', num: 1}, {k: 'url', l: 'Lien (fiche, RCDB, vidéo…)', t: 'url'},
     {k: 'notes', l: 'Description / notes', t: 'textarea', w: 2}]},
+  stay: {label: 'Hébergement', def: () => ({type: 'hotel', status: 'Idée', breakfast: ''}), fields: [
+    {k: 'name', l: 'Nom', t: 'text', req: 1, w: 2}, {k: 'type', l: 'Type', t: 'select', o: STYPES}, {k: 'status', l: 'Statut', t: 'select', o: RSTAT},
+    {k: 'checkin', l: 'Arrivée (date)', t: 'date'}, {k: 'checkout', l: 'Départ (date)', t: 'date'},
+    {k: 'checkinTime', l: 'Heure d\'arrivée', t: 'time'}, {k: 'checkoutTime', l: 'Heure de départ', t: 'time'},
+    {k: 'price', l: 'Prix estimé du séjour (total groupe)', t: 'number', num: 1}, {k: 'breakfast', l: 'Petit-déjeuner', t: 'select', o: [['', '—'], ['Inclus', 'Inclus'], ['En option', 'En option'], ['Non', 'Non']]},
+    {k: 'park', l: 'Parc le plus proche', t: 'text', list: 'dl-parks'}, {k: 'dist', l: 'Distance / temps vers le parc', t: 'text'},
+    {k: 'address', l: 'Adresse', t: 'text', w: 2}, {k: 'lat', l: 'Latitude', t: 'number', num: 1}, {k: 'lng', l: 'Longitude', t: 'number', num: 1}, {k: '_geo', t: 'geo'},
+    {k: 'ref', l: 'N° de réservation', t: 'text'}, {k: 'link', l: 'Lien (site, réservation)', t: 'url'},
+    {k: 'cancel', l: 'Conditions d\'annulation', t: 'text', w: 2}, {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
+  eat: {label: 'Restauration', def: () => ({type: 'resto', status: 'Idée'}), fields: [
+    {k: 'name', l: 'Nom', t: 'text', req: 1, w: 2}, {k: 'type', l: 'Type', t: 'select', o: ETYPES}, {k: 'status', l: 'Statut', t: 'select', o: RSTAT},
+    {k: 'date', l: 'Date', t: 'date'}, {k: 'time', l: 'Heure', t: 'time'},
+    {k: 'pricePP', l: 'Prix estimé par personne', t: 'number', num: 1}, {k: 'ppl', l: 'Nombre de personnes (vide = tous)', t: 'number', num: 1},
+    {k: 'park', l: 'Parc / lieu', t: 'text', list: 'dl-parks'}, {k: 'cuisine', l: 'Cuisine / spécialité', t: 'text'},
+    {k: 'address', l: 'Adresse', t: 'text', w: 2}, {k: 'lat', l: 'Latitude', t: 'number', num: 1}, {k: 'lng', l: 'Longitude', t: 'number', num: 1}, {k: '_geo', t: 'geo'},
+    {k: 'ref', l: 'N° de réservation', t: 'text'}, {k: 'link', l: 'Lien (menu, réservation)', t: 'url'},
+    {k: 'notes', l: 'Notes (allergies, horaires…)', t: 'textarea', w: 2}]},
   media: {label: 'Photo / document', def: () => ({kind: 'lien'}), fields: [
     {k: 'title', l: 'Titre', t: 'text', req: 1, w: 2}, {k: 'kind', l: 'Type', t: 'select', o: [['photo', '🖼️ Photo'], ['billet', '🎫 Billet'], ['resa', '📑 Réservation'], ['doc', '📄 Document'], ['lien', '🔗 Lien']]},
     {k: 'date', l: 'Date', t: 'date'}, {k: 'url', l: 'Lien (Drive, OneDrive, SharePoint, URL d\'image…)', t: 'url', w: 2},
     {k: 'attrId', l: 'Attraction liée', t: 'attr'}, {k: 'notes', l: 'Notes', t: 'textarea'}]},
 };
 function fieldHTML(f, v) {
+  if (f.t === 'geo') return `<div class="fld w2"><button type="button" class="btn sm" data-act="geo-fill">📍 Trouver les coordonnées depuis l'adresse (ou le nom)</button></div>`;
   const id = 'f_' + f.k, val = v ?? ''; let inp;
   if (f.t === 'textarea') inp = `<textarea id="${id}" name="${f.k}" rows="3">${esc(val)}</textarea>`;
-  else if (f.t === 'select' || f.t === 'attr') {
-    const opts = f.t === 'attr' ? [['', '—'], ...C('attr').map(a => [a.id, a.name])] : f.o.map(o => Array.isArray(o) ? o : [o, o]);
+  else if (f.t === 'select' || f.t === 'attr' || f.t === 'stay') {
+    const opts = f.t === 'attr' ? [['', '—'], ...C('attr').map(a => [a.id, a.name])] : f.t === 'stay' ? [['', '—'], ...C('stay').map(a => [a.id, '🏨 ' + a.name]), ...C('eat').map(a => [a.id, '🍽️ ' + a.name])] : f.o.map(o => Array.isArray(o) ? o : [o, o]);
     inp = `<select id="${id}" name="${f.k}">${opts.map(([a, b]) => `<option value="${esc(a)}"${String(a) === String(val) ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
   } else if (f.t === 'check') inp = `<input type="checkbox" id="${id}" name="${f.k}"${val ? ' checked' : ''}>`;
   else inp = `<input id="${id}" name="${f.k}" type="${f.t}" value="${esc(val)}" ${f.t === 'number' ? 'step="any"' : ''} ${f.list ? `list="${f.list}"` : ''} ${f.req ? 'required' : ''}>`;
@@ -445,7 +522,7 @@ function editTrip(isNew) {
 }
 
 /* =====================  VUES  ===================== */
-const TABS = [['overview', '🏠 Vue d\'ensemble'], ['prog', '📅 Programme'], ['budget', '💶 Budget'], ['trans', '🚆 Transports'], ['map', '🗺️ Carte'], ['todo', '✅ ToDo'], ['attr', '🎢 Attractions'], ['media', '📷 Photos & docs']];
+const TABS = [['overview', '🏠 Vue d\'ensemble'], ['prog', '📅 Programme'], ['stay', '🏨 Hébergement & repas'], ['trans', '🚆 Transports'], ['budget', '💶 Budget'], ['map', '🗺️ Carte'], ['attr', '🎢 Attractions'], ['todo', '✅ ToDo'], ['media', '📷 Photos & docs'], ['report', '📄 Rapport & export']];
 let MAP = null;
 const emptyBox = (msg, act, label) => `<div class="empty">${msg}${act ? `<br><br><button class="btn pri" data-act="${act}">${label}</button>` : ''}</div>`;
 const stars = n => n ? `<span class="stars">${'★'.repeat(Math.round(n))}${'☆'.repeat(5 - Math.round(n))}</span>` : '';
@@ -462,13 +539,13 @@ function render() {
   const m = $('#main');
   if (!T()) { m.innerHTML = emptyBox('Aucun voyage pour le moment.<br>Créez votre premier mini-trip !', 'trip-new', '➕ Créer un voyage'); return; }
   localStorage.setItem('parktrip_last', UI.tripId);
-  ({overview: vOverview, prog: vProg, budget: vBudget, trans: vTrans, map: vMap, todo: vTodo, attr: vAttr, media: vMedia})[UI.tab](m);
+  ({overview: vOverview, prog: vProg, stay: vStay, budget: vBudget, trans: vTrans, map: vMap, todo: vTodo, attr: vAttr, media: vMedia, report: vReport})[UI.tab](m);
 }
 
 /* ---------- Vue d'ensemble ---------- */
 function vOverview(m) {
   const t = T(), c = t.c, td = todayStr();
-  const planned = c.budget.reduce((s, b) => s + num(b.planned), 0), actual = c.budget.reduce((s, b) => s + num(b.actual), 0);
+  const planned = budgetTotal(), nPpl = peopleArr().length;
   const todoDone = c.todo.filter(x => x.done).length, aDone = c.attr.filter(a => a.status === 'Fait').length, aAll = c.attr.filter(a => a.status !== 'Ignoré').length;
   let cd = '', cdl = '';
   if (t.start) {
@@ -479,7 +556,7 @@ function vOverview(m) {
   const upcoming = c.prog.filter(p => !p.done && (p.date || '') >= (td > (t.start || '') ? td : (t.start || ''))).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).slice(0, 6);
   const todos = c.todo.filter(x => !x.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.prio - b.prio).slice(0, 5);
   const musts = c.attr.filter(a => a.status === 'À faire' && a.prio === 'must').sort((a, b) => (a.rank || 999) - (b.rank || 999)).slice(0, 6);
-  const budgetPct = t.target ? Math.min(100, Math.round((planned || actual) / t.target * 100)) : 0;
+  const budgetPct = t.target ? Math.min(100, Math.round(planned / t.target * 100)) : 0;
   m.innerHTML = `
   <div class="card hero" style="margin-bottom:12px"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
     <div class="grow"><h2>${esc(t.name)}</h2><div class="mut">${t.start ? fmtDate(t.start, {day: 'numeric', month: 'long', year: 'numeric'}) : 'Dates à définir'}${t.end ? ' → ' + fmtDate(t.end, {day: 'numeric', month: 'long', year: 'numeric'}) : ''}${nbDays ? ` · ${nbDays} jour${nbDays > 1 ? 's' : ''}` : ''}${peopleArr().length ? ` · ${peopleArr().length} participant${peopleArr().length > 1 ? 's' : ''}` : ''}</div>
@@ -487,7 +564,8 @@ function vOverview(m) {
     ${cd ? `<div style="text-align:right"><div class="cd">${cd}</div><div class="mut">${cdl}</div></div>` : ''}</div></div>
   <div class="grid g4" style="margin-bottom:12px">
     <div class="card tile" data-act="tab" data-tab="prog"><div class="l">Programme</div><div class="v">${c.prog.length}</div><div class="small mut">activités planifiées</div></div>
-    <div class="card tile" data-act="tab" data-tab="budget"><div class="l">Budget ${t.target ? '(cible ' + money(t.target) + ')' : ''}</div><div class="v">${money(planned)}</div><div class="small ${t.target && planned > t.target ? 'over' : 'mut'}">réel : ${money(actual)}</div>${t.target ? `<div class="bar b2" style="margin-top:6px"><i style="width:${budgetPct}%"></i></div>` : ''}</div>
+    <div class="card tile" data-act="tab" data-tab="budget"><div class="l">Budget prévisionnel ${t.target ? '(cible ' + money(t.target) + ')' : ''}</div><div class="v">${money(planned)}</div><div class="small ${t.target && planned > t.target ? 'over' : 'mut'}">${nPpl ? money(planned / nPpl) + ' / pers.' : 'estimation'}</div>${t.target ? `<div class="bar b2" style="margin-top:6px"><i style="width:${budgetPct}%"></i></div>` : ''}</div>
+    <div class="card tile" data-act="tab" data-tab="stay"><div class="l">Hébergement & repas</div><div class="v">${c.stay.length} / ${c.eat.length}</div><div class="small mut">${c.stay.filter(x => x.status === 'Réservé').length} héberg. réservé(s)</div></div>
     <div class="card tile" data-act="tab" data-tab="trans"><div class="l">Transports</div><div class="v">${c.trans.length}</div><div class="small mut">${c.trans.filter(x => x.status === 'À réserver').length} à réserver</div></div>
     <div class="card tile" data-act="tab" data-tab="todo"><div class="l">ToDo</div><div class="v">${todoDone}/${c.todo.length}</div><div class="bar" style="margin-top:8px"><i style="width:${c.todo.length ? todoDone / c.todo.length * 100 : 0}%"></i></div></div>
     <div class="card tile" data-act="tab" data-tab="attr"><div class="l">Attractions</div><div class="v">${aDone}/${aAll}</div><div class="bar" style="margin-top:8px"><i style="width:${aAll ? aDone / aAll * 100 : 0}%"></i></div></div>
@@ -509,8 +587,9 @@ function vProg(m) {
     const list = items.filter(p => p.date === d).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
     const meta = t.dayMeta[d] || {}; const idx = dayIndex(d);
     const nPl = C('places').filter(p => p.day === d).length;
+    const night = C('stay').filter(s => s.status !== 'Annulé' && s.checkin && s.checkin <= d && d < (s.checkout || s.checkin));
     return `<div class="card day"><div class="dayh">${idx && idx > 0 ? `<span class="dayn">Jour ${idx}</span>` : ''}<h3 style="margin:0">${fmtDate(d, {weekday: 'long', day: 'numeric', month: 'long'})}</h3>
-      ${meta.title ? `<span class="chip">${esc(meta.title)}</span>` : ''}${meta.weather ? `<span class="chip n">${esc(meta.weather)}</span>` : ''}<span class="sp"></span>
+      ${meta.title ? `<span class="chip">${esc(meta.title)}</span>` : ''}${meta.weather ? `<span class="chip n">${esc(meta.weather)}</span>` : ''}${night.map(s => `<span class="chip g">🌙 Nuit : ${esc(s.name)}</span>`).join('')}<span class="sp"></span>
       ${nPl ? `<button class="btn sm" data-act="mapday" data-d="${d}">🗺️ Carte du jour (${nPl})</button>` : ''}
       <button class="btn sm" data-act="daymeta" data-d="${d}">✏️ Titre du jour</button><button class="btn sm pri" data-act="add" data-col="prog" data-d="${d}">＋ Activité</button></div>
       ${meta.notes ? `<div class="small mut" style="margin-bottom:6px;white-space:pre-wrap">${esc(meta.notes)}</div>` : ''}
@@ -523,8 +602,9 @@ function vProg(m) {
 }
 function progRow(p) {
   const a = p.attrId ? C('attr').find(x => x.id === p.attrId) : null;
+  const sy = p.stayId ? (C('stay').find(x => x.id === p.stayId) || C('eat').find(x => x.id === p.stayId)) : null;
   return `<div class="row ${p.done ? 'done' : ''}"><div class="tm">${esc(p.time || '')}${p.end ? '<br>' + esc(p.end) : ''}</div><div class="ic">${KICON[p.kind] || '📌'}</div>
-  <div class="grow"><div class="tt">${esc(p.title)}</div><div class="small mut">${esc(p.park || '')}</div>${a ? `<span class="chip">🎢 ${esc(a.name)} ${'🔥'.repeat(a.thrill || 1)}</span>` : ''}${p.notes ? `<div class="small mut" style="white-space:pre-wrap">${esc(p.notes)}</div>` : ''}</div>
+  <div class="grow"><div class="tt">${esc(p.title)}</div><div class="small mut">${esc(p.park || '')}</div>${a ? `<span class="chip">🎢 ${esc(a.name)} ${'🔥'.repeat(a.thrill || 1)}</span>` : ''}${sy ? `<span class="chip g">${C('stay').some(x => x.id === sy.id) ? '🏨' : '🍽️'} ${esc(sy.name)}</span>` : ''}${p.notes ? `<div class="small mut" style="white-space:pre-wrap">${esc(p.notes)}</div>` : ''}</div>
   <div class="acts"><input type="checkbox" data-act="prog-toggle" data-id="${p.id}" ${p.done ? 'checked' : ''} title="Fait"><button class="ib" data-act="edit" data-col="prog" data-id="${p.id}" title="Modifier">✏️</button></div></div>`;
 }
 function editDayMeta(d) {
@@ -534,31 +614,25 @@ function editDayMeta(d) {
     onSubmit: f => { t.dayMeta[d] = readForm(f, F, {}); t._m = now(); persist(); render(); }});
 }
 
-/* ---------- Budget ---------- */
+/* ---------- Budget (prévisionnel uniquement) ---------- */
+const bDetail = b => { const q = (b.qty === '' || b.qty == null) ? 1 : num(b.qty); const n = Math.max(1, peopleArr().length); return `${money(num(b.unit ?? b.planned))}${b.basis === 'personne' ? ' × ' + n + ' pers.' : ''}${q !== 1 ? ' × ' + q : ''}`; };
 function vBudget(m) {
   const t = T(), rows = [...C('budget')].sort((a, b) => BCATS.indexOf(a.cat) - BCATS.indexOf(b.cat) || (a.date || '').localeCompare(b.date || ''));
-  const P = rows.reduce((s, b) => s + num(b.planned), 0), A = rows.reduce((s, b) => s + num(b.actual), 0);
-  const ppl = peopleArr(); const n = ppl.length || 0; const ref = A || P;
-  const cats = BCATS.map(c => ({c, p: rows.filter(r => r.cat === c).reduce((s, r) => s + num(r.planned), 0), a: rows.filter(r => r.cat === c).reduce((s, r) => s + num(r.actual), 0)})).filter(x => x.p || x.a);
-  const mx = Math.max(1, ...cats.map(x => Math.max(x.p, x.a)));
-  let bal = '';
-  if (n > 1) {
-    const total = rows.reduce((s, r) => s + num(r.actual), 0), share = total / n;
-    const paid = Object.fromEntries(ppl.map(p => [p, 0])); let unk = 0;
-    rows.forEach(r => { if (!num(r.actual)) return; const k = ppl.find(p => p.toLowerCase() === (r.paidBy || '').toLowerCase()); if (k) paid[k] += num(r.actual); else unk += num(r.actual); });
-    bal = `<div class="card" style="margin-top:12px"><h3>⚖️ Partage des frais (réel, à parts égales)</h3><div class="tw"><table><tr><th>Participant</th><th class="n">A payé</th><th class="n">Sa part</th><th class="n">Solde</th></tr>${ppl.map(p => `<tr><td>${esc(p)}</td><td class="n">${money(paid[p])}</td><td class="n">${money(share)}</td><td class="n ${paid[p] - share < -0.005 ? 'over' : ''}">${paid[p] - share >= 0 ? '+' : ''}${money(paid[p] - share)}</td></tr>`).join('')}</table></div>${unk ? `<div class="small mut" style="margin-top:6px">${money(unk)} de dépenses sans « Payé par » reconnu (non attribuées).</div>` : ''}<div class="small mut">Solde positif = doit recevoir · négatif = doit rembourser.</div></div>`;
-  }
-  m.innerHTML = `<div class="toolbar"><h2>Budget</h2><span class="sp"></span><button class="btn pri" data-act="add" data-col="budget">＋ Ajouter une dépense</button></div>
+  const P = budgetTotal(), n = peopleArr().length, days = Math.max(1, allDates().length);
+  const cats = BCATS.map(c => ({c, p: rows.filter(r => r.cat === c).reduce((s, r) => s + lineTotal(r), 0)})).filter(x => x.p);
+  const mx = Math.max(1, ...cats.map(x => x.p));
+  m.innerHTML = `<div class="toolbar"><h2>Budget prévisionnel</h2><span class="sp"></span><button class="btn pri" data-act="add" data-col="budget">＋ Ajouter une ligne</button></div>
   <div class="grid g4" style="margin-bottom:12px">
-    <div class="card"><div class="small mut">PRÉVU</div><div style="font-size:22px;font-weight:800">${money(P)}</div></div>
-    <div class="card"><div class="small mut">RÉEL</div><div style="font-size:22px;font-weight:800">${money(A)}</div></div>
-    <div class="card"><div class="small mut">CIBLE</div><div style="font-size:22px;font-weight:800">${t.target ? money(t.target) : '—'}</div>${t.target ? `<div class="small ${ref > t.target ? 'over' : 'mut'}">${ref > t.target ? 'Dépassement : ' : 'Marge : '}${money(Math.abs(t.target - ref))}</div>` : ''}</div>
-    <div class="card"><div class="small mut">PAR PERSONNE ${n ? '(' + n + ')' : ''}</div><div style="font-size:22px;font-weight:800">${n ? money(ref / n) : '—'}</div>${!n ? '<div class="small mut">Renseignez les participants</div>' : ''}</div>
+    <div class="card"><div class="small mut">TOTAL ESTIMÉ</div><div style="font-size:22px;font-weight:800">${money(P)}</div></div>
+    <div class="card"><div class="small mut">BUDGET CIBLE</div><div style="font-size:22px;font-weight:800">${t.target ? money(t.target) : '—'}</div>${t.target ? `<div class="small ${P > t.target ? 'over' : 'mut'}">${P > t.target ? 'Dépassement prévu : ' : 'Marge : '}${money(Math.abs(t.target - P))}</div>` : '<div class="small mut">Définissez-le via ✏️ en haut</div>'}</div>
+    <div class="card"><div class="small mut">PAR PERSONNE ${n ? '(' + n + ')' : ''}</div><div style="font-size:22px;font-weight:800">${n ? money(P / n) : '—'}</div>${!n ? '<div class="small mut">Renseignez les participants</div>' : ''}</div>
+    <div class="card"><div class="small mut">PAR JOUR (${days} j)</div><div style="font-size:22px;font-weight:800">${money(P / days)}</div></div>
   </div>
-  ${rows.length ? `<div class="grid g2"><div class="card tw"><table><tr><th>Libellé</th><th>Catégorie</th><th class="n">Prévu</th><th class="n">Réel</th><th>Payé par</th><th></th></tr>
-  ${rows.map(r => `<tr><td><b>${esc(r.label)}</b>${r.date ? `<div class="small mut">${fmtDate(r.date)}</div>` : ''}</td><td><span class="chip n">${esc(r.cat)}</span></td><td class="n">${r.planned !== '' && r.planned != null ? money(r.planned) : '—'}</td><td class="n">${r.actual !== '' && r.actual != null ? money(r.actual) : '—'}</td><td>${esc(r.paidBy || '')}</td><td><button class="ib" data-act="edit" data-col="budget" data-id="${r.id}">✏️</button></td></tr>`).join('')}
-  <tr><th colspan="2">Total</th><th class="n">${money(P)}</th><th class="n">${money(A)}</th><th colspan="2"></th></tr></table></div>
-  <div class="card"><h3>Par catégorie</h3>${cats.map(x => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between"><b>${esc(x.c)}</b><span class="small mut">${money(x.p)} prévu · ${money(x.a)} réel</span></div><div class="bar b2" style="margin:3px 0"><i style="width:${x.p / mx * 100}%"></i></div><div class="bar"><i style="width:${x.a / mx * 100}%"></i></div></div>`).join('')}<div class="small mut">Violet = prévu · Vert = réel</div></div></div>${bal}` : emptyBox('Aucune dépense. Ajoutez billets, hébergement, repas…', 'add-budget', '＋ Ajouter une dépense')}`;
+  <div class="small mut" style="margin-bottom:10px">Estimations uniquement. Les lignes 🔗 sont liées à un hébergement, un repas ou un transport : elles se mettent à jour quand vous modifiez l'élément source.</div>
+  ${rows.length ? `<div class="grid g2"><div class="card tw"><table><tr><th>Libellé</th><th>Catégorie</th><th class="n">Calcul</th><th class="n">Total</th><th></th></tr>
+  ${rows.map(r => `<tr><td><b>${r.src ? '🔗 ' : ''}${esc(r.label)}</b>${r.date ? `<div class="small mut">${fmtDate(r.date)}</div>` : ''}${r.notes ? `<div class="small mut">${esc(r.notes)}</div>` : ''}</td><td><span class="chip n">${esc(r.cat)}</span></td><td class="n small mut">${bDetail(r)}</td><td class="n"><b>${money(lineTotal(r))}</b></td><td><button class="ib" data-act="edit" data-col="budget" data-id="${r.id}">✏️</button></td></tr>`).join('')}
+  <tr><th colspan="3">Total estimé</th><th class="n">${money(P)}</th><th></th></tr></table></div>
+  <div class="card"><h3>Par catégorie</h3>${cats.map(x => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between"><b>${esc(x.c)}</b><span class="small mut">${money(x.p)} · ${P ? Math.round(x.p / P * 100) : 0} %</span></div><div class="bar b2" style="margin:3px 0"><i style="width:${x.p / mx * 100}%"></i></div></div>`).join('')}</div></div>` : emptyBox('Aucune ligne. Ajoutez billets, essence, repas… ou utilisez « → Budget » depuis Hébergement, Repas et Transports.', 'add-budget', '＋ Ajouter une ligne')}`;
 }
 
 /* ---------- Transports ---------- */
@@ -570,7 +644,7 @@ function vTrans(m) {
     <div class="grow"><div class="tt">${esc(r.from || '?')} → ${esc(r.to || '?')}</div><div class="small mut">${r.date ? fmtDate(r.date, {weekday: 'long', day: 'numeric', month: 'long'}) : 'Date à définir'}${r.time ? ' · ' + esc(r.time) : ''}${r.arr ? ' → ' + esc(r.arr) : ''}</div>
     <span class="chip ${r.status === 'Payé' ? 'g' : r.status === 'Réservé' ? '' : r.status === 'Annulé' ? 'r' : 'w'}">${esc(r.status)}</span>${r.price !== '' && r.price != null ? `<span class="chip n">${money(r.price)}</span>` : ''}${r.ref ? `<span class="chip n">Réf. ${esc(r.ref)}</span>` : ''}
     ${r.link ? ` <a class="chip" href="${esc(r.link)}" target="_blank" rel="noopener">🔗 Lien</a>` : ''}${r.notes ? `<div class="small mut" style="white-space:pre-wrap">${esc(r.notes)}</div>` : ''}</div>
-    <div class="acts"><button class="btn sm" data-act="trans-budget" data-id="${r.id}" title="Créer une ligne de budget">→ Budget</button><button class="ib" data-act="edit" data-col="trans" data-id="${r.id}">✏️</button></div></div></div>`).join('') : emptyBox('Aucun transport. Ajoutez trajets en voiture, train, navettes…', 'add-trans', '＋ Ajouter un transport')}`;
+    <div class="acts">${inBudget(r.id) ? '<span class="chip g">🔗 au budget</span>' : `<button class="btn sm" data-act="link-budget" data-col="trans" data-id="${r.id}" title="Créer une ligne de budget liée">→ Budget</button>`}<button class="ib" data-act="edit" data-col="trans" data-id="${r.id}">✏️</button></div></div></div>`).join('') : emptyBox('Aucun transport. Ajoutez trajets en voiture, train, navettes…', 'add-trans', '＋ Ajouter un transport')}`;
 }
 
 /* ---------- ToDo ---------- */
@@ -586,6 +660,36 @@ function vTodo(m) {
   <form id="quickTodo" class="toolbar"><input type="text" id="qt" placeholder="Ajout rapide : tapez une tâche puis Entrée" style="flex:1"><button class="btn" type="submit">Ajouter</button></form>
   ${groups.length ? groups.map(([c, l]) => `<div class="card" style="margin-bottom:10px"><h3>${esc(c)}</h3>${l.map(x => `<div class="row ${x.done ? 'done' : ''}"><input type="checkbox" data-act="todo-toggle" data-id="${x.id}" ${x.done ? 'checked' : ''}><div class="grow"><div class="tt">${x.prio == 1 ? '🔴 ' : ''}${esc(x.text)}</div><div class="small mut">${x.owner ? '👤 ' + esc(x.owner) : ''}${x.due ? ` · <span class="${!x.done && x.due < td ? 'over' : ''}">📅 ${fmtDate(x.due)}</span>` : ''}${x.notes ? ' · ' + esc(x.notes) : ''}</div></div><button class="ib" data-act="edit" data-col="todo" data-id="${x.id}">✏️</button></div>`).join('')}</div>`).join('') : emptyBox('Aucune tâche.')}`;
   $('#todoF').value = F;
+}
+
+/* ---------- Hébergement & restauration ---------- */
+const statChip = st => `<span class="chip ${st === 'Réservé' ? 'g' : st === 'Annulé' ? 'r' : st === 'À réserver' ? 'w' : 'n'}">${esc(st)}</span>`;
+function vStay(m) {
+  const n = Math.max(1, peopleArr().length);
+  const stays = [...C('stay')].sort((a, b) => (a.checkin || '9999').localeCompare(b.checkin || '9999') || a.name.localeCompare(b.name));
+  const eats = [...C('eat')].sort((a, b) => ((a.date || '9999') + (a.time || '')).localeCompare((b.date || '9999') + (b.time || '')));
+  const okS = stays.filter(s => s.status !== 'Annulé' && s.status !== 'Idée'), totS = okS.reduce((x, s) => x + num(s.price), 0);
+  const totE = eats.filter(e => e.status !== 'Annulé').reduce((x, e) => x + eatTotal(e), 0);
+  const gm = x => (x.lat !== '' && x.lat != null) ? gmapsLink(x) : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.address || x.name)}`;
+  const budBtn = (col, x) => inBudget(x.id) ? '<span class="chip g">🔗 au budget</span>' : `<button class="btn sm" data-act="link-budget" data-col="${col}" data-id="${x.id}">→ Budget</button>`;
+  m.innerHTML = `<div class="toolbar"><h2>Hébergement</h2><span class="chip n">Retenu / réservé : ${money(totS)}</span><span class="sp"></span><button class="btn pri" data-act="add" data-col="stay">＋ Ajouter un hébergement</button></div>
+  <div class="small mut" style="margin:-6px 0 10px">Statut « Idée » = option à comparer (non comptée dans le total ci-dessus). Le bouton 📅 l'ajoute au programme comme une attraction.</div>
+  ${stays.length ? stays.map(s => { const nt = nightsOf(s); return `<div class="card" style="margin-bottom:10px;${s.status === 'Annulé' ? 'opacity:.55' : ''}"><div class="row" style="border:0;padding:0"><div class="ic" style="font-size:26px;width:36px">${SICON[s.type] || '🏨'}</div>
+  <div class="grow"><div class="tt" style="font-size:15px">${esc(s.name)} ${statChip(s.status)}</div>
+  <div class="small mut">${s.checkin ? fmtDate(s.checkin) + (s.checkinTime ? ' ' + esc(s.checkinTime) : '') : 'Date à définir'}${s.checkout ? ' → ' + fmtDate(s.checkout) + (s.checkoutTime ? ' ' + esc(s.checkoutTime) : '') : ''}${nt ? ` · ${nt} nuit${nt > 1 ? 's' : ''}` : ''}</div>
+  <div style="margin-top:3px">${s.price !== '' && s.price != null ? `<span class="chip">${money(s.price)}</span>${nt ? `<span class="chip n">${money(s.price / nt)} / nuit</span>` : ''}<span class="chip n">${money(s.price / n)} / pers.</span>` : ''}
+  ${s.breakfast ? `<span class="chip n">☕ ${esc(s.breakfast)}</span>` : ''}${s.park ? `<span class="chip n">🎢 ${esc(s.park)}</span>` : ''}${s.dist ? `<span class="chip n">🧭 ${esc(s.dist)}</span>` : ''}${s.ref ? `<span class="chip n">Réf. ${esc(s.ref)}</span>` : ''}
+  ${s.link ? `<a class="chip" href="${esc(s.link)}" target="_blank" rel="noopener">🔗 Lien</a>` : ''}<a class="chip" href="${gm(s)}" target="_blank" rel="noopener">📍 Maps</a></div>
+  ${s.address ? `<div class="small mut">${esc(s.address)}</div>` : ''}${s.cancel ? `<div class="small mut">Annulation : ${esc(s.cancel)}</div>` : ''}${s.notes ? `<div class="small" style="white-space:pre-wrap">${esc(s.notes)}</div>` : ''}</div>
+  <div class="acts">${budBtn('stay', s)}<button class="ib" data-act="stay-plan" data-id="${s.id}" title="Planifier l'arrivée au programme">📅</button><button class="ib" data-act="edit" data-col="stay" data-id="${s.id}">✏️</button></div></div></div>`; }).join('') : emptyBox('Aucun hébergement. Ajoutez des options pour les comparer.', 'add-stay', '＋ Ajouter un hébergement')}
+  <div class="toolbar" style="margin-top:22px"><h2>Restauration</h2><span class="chip n">Estimé : ${money(totE)}</span><span class="sp"></span><button class="btn pri" data-act="add" data-col="eat">＋ Ajouter un repas / restaurant</button></div>
+  ${eats.length ? eats.map(e => `<div class="card" style="margin-bottom:10px;${e.status === 'Annulé' ? 'opacity:.55' : ''}"><div class="row" style="border:0;padding:0"><div class="ic" style="font-size:26px;width:36px">${EICON[e.type] || '🍽️'}</div>
+  <div class="grow"><div class="tt" style="font-size:15px">${esc(e.name)} ${statChip(e.status)}</div>
+  <div class="small mut">${e.date ? fmtDate(e.date, {weekday: 'long', day: 'numeric', month: 'long'}) : 'Date à définir'}${e.time ? ' · ' + esc(e.time) : ''}${e.park ? ' · ' + esc(e.park) : ''}${e.cuisine ? ' · ' + esc(e.cuisine) : ''}</div>
+  <div style="margin-top:3px">${e.pricePP !== '' && e.pricePP != null ? `<span class="chip">${money(e.pricePP)} / pers.</span><span class="chip n">≈ ${money(eatTotal(e))}</span>` : ''}${e.ref ? `<span class="chip n">Réf. ${esc(e.ref)}</span>` : ''}
+  ${e.link ? `<a class="chip" href="${esc(e.link)}" target="_blank" rel="noopener">🔗 Lien</a>` : ''}${(e.address || e.lat !== '' && e.lat != null) ? `<a class="chip" href="${gm(e)}" target="_blank" rel="noopener">📍 Maps</a>` : ''}</div>
+  ${e.notes ? `<div class="small" style="white-space:pre-wrap">${esc(e.notes)}</div>` : ''}</div>
+  <div class="acts">${budBtn('eat', e)}<button class="ib" data-act="eat-plan" data-id="${e.id}" title="Planifier au programme">📅</button><button class="ib" data-act="edit" data-col="eat" data-id="${e.id}">✏️</button></div></div></div>`).join('') : emptyBox('Aucun repas planifié.', 'add-eat', '＋ Ajouter un repas / restaurant')}`;
 }
 
 /* ---------- Attractions ---------- */
@@ -641,7 +745,10 @@ function loadLeaflet() {
 }
 const hasCoord = p => p.lat !== '' && p.lat != null && p.lng !== '' && p.lng != null && isFinite(p.lat) && isFinite(p.lng);
 function mapPlaces() {
-  let l = C('places'); if (UI.mapDay) l = l.filter(p => p.day === UI.mapDay);
+  const d = UI.mapDay; let l = C('places').map(p => ({...p, _col: 'places'}));
+  C('stay').filter(x => x.status !== 'Annulé').forEach(x => l.push({id: x.id, name: x.name, type: 'hotel', lat: x.lat, lng: x.lng, address: x.address, day: x.checkin, time: x.checkinTime, notes: x.notes, _col: 'stay', _from: x.checkin, _to: x.checkout}));
+  C('eat').filter(x => x.status !== 'Annulé').forEach(x => l.push({id: x.id, name: x.name, type: 'resto', lat: x.lat, lng: x.lng, address: x.address, day: x.date, time: x.time, notes: x.notes, _col: 'eat'}));
+  if (d) l = l.filter(p => p._col === 'stay' ? (p._from && p._from <= d && d <= (p._to || p._from)) : p.day === d);
   return l.sort((a, b) => (a.day || '').localeCompare(b.day || '') || (a.time || '99').localeCompare(b.time || '99') || a.name.localeCompare(b.name));
 }
 function routeLink(l) {
@@ -664,7 +771,7 @@ function vMap(m) {
     <form id="geoForm" style="display:flex;gap:6px"><input type="search" id="geoq" placeholder="Rechercher un lieu, un parc, une adresse…"><button class="btn" type="submit">🔍</button></form>
     <div id="geo" style="display:flex;flex-direction:column;gap:6px"></div>
     ${l.length ? l.map(p => `<div class="plc"><div class="ic" style="font-size:20px">${PICON[p.type] || '📍'}</div><div class="grow"><div class="tt">${esc(p.name)}</div><div class="small mut">${p.day ? fmtDate(p.day) : ''}${p.time ? ' · ' + esc(p.time) : ''}${p.address ? '<br>' + esc(p.address) : ''}</div>${!hasCoord(p) ? '<span class="chip w">sans coordonnées</span>' : ''}</div>
-    <div class="acts">${hasCoord(p) ? `<button class="ib" data-act="place-go" data-id="${p.id}" title="Centrer">🎯</button>` : ''}<a class="ib" href="${gmapsLink(p)}" target="_blank" rel="noopener" title="Ouvrir dans Google Maps" style="text-decoration:none">↗️</a><button class="ib" data-act="edit" data-col="places" data-id="${p.id}">✏️</button></div></div>`).join('') : '<div class="empty">Aucun lieu. Recherchez un parc ou cliquez sur la carte.</div>'}
+    <div class="acts">${hasCoord(p) ? `<button class="ib" data-act="place-go" data-id="${p.id}" title="Centrer">🎯</button>` : ''}<a class="ib" href="${gmapsLink(p)}" target="_blank" rel="noopener" title="Ouvrir dans Google Maps" style="text-decoration:none">↗️</a><button class="ib" data-act="edit" data-col="${p._col}" data-id="${p.id}">✏️</button></div></div>`).join('') : '<div class="empty">Aucun lieu. Recherchez un parc ou cliquez sur la carte.</div>'}
   </div><div id="map"></div></div>`;
   drawGeo();
   const tab = UI.tab;
@@ -676,7 +783,7 @@ function vMap(m) {
     MAP._mk = {};
     pts.forEach(p => {
       const mk = L.marker([p.lat, p.lng], {icon: L.divIcon({className: '', html: `<div class="pin"><span>${PICON[p.type] || '📍'}</span></div>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28]})}).addTo(MAP);
-      mk.bindPopup(`<b>${esc(p.name)}</b><br>${p.day ? fmtDate(p.day) + ' ' : ''}${esc(p.time || '')}${p.notes ? '<br>' + esc(p.notes) : ''}<br><a href="${gmapsLink(p)}" target="_blank" rel="noopener">Google Maps ↗</a> · <a href="#" data-act="edit" data-col="places" data-id="${p.id}">Modifier</a>`);
+      mk.bindPopup(`<b>${esc(p.name)}</b><br>${p.day ? fmtDate(p.day) + ' ' : ''}${esc(p.time || '')}${p.notes ? '<br>' + esc(p.notes) : ''}<br><a href="${gmapsLink(p)}" target="_blank" rel="noopener">Google Maps ↗</a> · <a href="#" data-act="edit" data-col="${p._col}" data-id="${p.id}">Modifier</a>`);
       MAP._mk[p.id] = mk;
     });
     if (UI.mapDay && pts.length > 1) L.polyline(pts.map(p => [p.lat, p.lng]), {color: '#6d4aff', weight: 3, dashArray: '6 6'}).addTo(MAP);
@@ -721,6 +828,157 @@ function lightbox(src, cap) {
   const d = document.createElement('div'); d.className = 'lb'; d.innerHTML = `<img src="${esc(src)}" alt=""><div>${esc(cap)}</div><button class="btn">Fermer</button>`; d.onclick = () => d.remove(); document.body.appendChild(d);
 }
 
+/* =====================  RAPPORT & EXPORTS  ===================== */
+const REP_SECS = [['summary', 'Résumé & budget'], ['prog', 'Programme jour par jour'], ['stay', 'Hébergement'], ['eat', 'Restauration'], ['trans', 'Transports'], ['budget', 'Budget prévisionnel détaillé'], ['attr', 'Attractions & classement'], ['places', 'Lieux & liens cartes'], ['todo', 'ToDo'], ['media', 'Photos & documents']];
+const lab = (arr, v) => { const f = arr.find(x => (Array.isArray(x) ? x[0] : x) === v); return f ? (Array.isArray(f) ? f[1] : f).replace(/^\S+\s/, '') : (v || ''); };
+const dFull = d => d ? fmtDate(d, {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) : '';
+const mapUrl = p => (p.lat !== '' && p.lat != null && p.lng !== '' && p.lng != null) ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : (p.address || p.name) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address || p.name)}` : '';
+const lnk = (u, t) => u ? `<a href="${esc(u)}">${esc(t || u)}</a>` : '';
+function rTable(head, rows, numCols = [], totalRow) {
+  if (!rows.length) return '<p class="rp-mut">—</p>';
+  const cls = i => numCols.includes(i) ? ' class="n"' : '';
+  return `<table class="rp-t"><thead><tr>${head.map((h, i) => `<th${cls(i)}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${cls(i)}>${c ?? ''}</td>`).join('')}</tr>`).join('')}${totalRow ? `<tr class="tot">${totalRow.map((c, i) => `<td${cls(i)}>${c ?? ''}</td>`).join('')}</tr>` : ''}</tbody></table>`;
+}
+function reportHTML(o, word) {
+  const t = T(), c = t.c, on = o.on, P = budgetTotal(), n = peopleArr().length, days = allDates();
+  let h = `<h1>${esc(t.name)}</h1><div class="rp-sub">${t.start ? dFull(t.start) : 'Dates à définir'}${t.end ? ' → ' + dFull(t.end) : ''}${days.length ? ` · ${days.length} jour${days.length > 1 ? 's' : ''}` : ''}</div>`;
+  if (on.summary) {
+    const kv = [['Parcs', esc(t.parks || [...new Set(c.attr.map(a => a.park).filter(Boolean))].join(', '))], ['Participants', esc(peopleArr().join(', ')) + (n ? ` (${n})` : '')],
+      ['Hébergement', esc(c.stay.filter(s => s.status === 'Réservé').map(s => s.name).join(', ') || c.stay.filter(s => s.status !== 'Annulé').map(s => s.name + ' (' + s.status + ')').join(', ') || '—')],
+      ['Budget prévisionnel', `<b>${money(P)}</b>${n ? ' · ' + money(P / n) + ' / personne' : ''}${days.length ? ' · ' + money(P / days.length) + ' / jour' : ''}`],
+      ['Budget cible', t.target ? `${money(t.target)} — ${P > t.target ? 'dépassement prévu de ' + money(P - t.target) : 'marge de ' + money(t.target - P)}` : '—'],
+      ['Attractions', `${c.attr.length} listées dont ${c.attr.filter(a => a.prio === 'must').length} incontournables`]];
+    if (t.notes) kv.push(['Notes', esc(t.notes).replace(/\n/g, '<br>')]);
+    h += `<h2>Résumé</h2><table class="rp-t rp-kv"><tbody>${kv.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>`;
+  }
+  if (on.prog) {
+    h += '<h2>Programme</h2>';
+    const dd = [...days]; const rowsOf = d => c.prog.filter(p => p.date === d).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+    const blk = (title, list, extra) => `<div class="rp-day"><h3>${title}</h3>${extra || ''}${rTable(['Heure', 'Activité', 'Lieu', 'Notes'], list.map(p => { const a = p.attrId && c.attr.find(x => x.id === p.attrId); const sy = p.stayId && (c.stay.find(x => x.id === p.stayId) || c.eat.find(x => x.id === p.stayId));
+      return [esc((p.time || '') + (p.end ? '–' + p.end : '')), (KICON[p.kind] || '') + ' ' + esc(p.title) + (a && a.name !== p.title ? ` <span class="rp-mut">(${esc(a.name)})</span>` : '') + (sy && sy.name !== p.title ? ` <span class="rp-mut">(${esc(sy.name)})</span>` : '') + (p.done ? ' ✔' : ''), esc(p.park || ''), esc(p.notes || '')]; }))}</div>`;
+    dd.forEach(d => { const meta = t.dayMeta[d] || {}, idx = dayIndex(d); const night = c.stay.filter(s => s.status !== 'Annulé' && s.checkin && s.checkin <= d && d < (s.checkout || s.checkin));
+      h += blk(`${idx && idx > 0 ? 'Jour ' + idx + ' — ' : ''}${dFull(d)}${meta.title ? ' · ' + esc(meta.title) : ''}`, rowsOf(d), (meta.weather || night.length || meta.notes) ? `<div class="rp-sub">${[meta.weather ? esc(meta.weather) : '', night.length ? '🌙 Nuit : ' + night.map(s => esc(s.name)).join(', ') : '', meta.notes ? esc(meta.notes) : ''].filter(Boolean).join(' · ')}</div>` : ''); });
+    const nd = c.prog.filter(p => !p.date); if (nd.length) h += blk('Sans date', nd);
+    if (!dd.length && !nd.length) h += '<p class="rp-mut">Aucune activité.</p>';
+  }
+  if (on.stay) {
+    const l = [...c.stay].sort((a, b) => (a.checkin || '9999').localeCompare(b.checkin || '9999'));
+    h += '<h2>Hébergement</h2>' + rTable(['Hébergement', 'Dates', 'Nuits', 'Statut', 'Prix estimé', 'Infos'], l.map(s => { const nt = nightsOf(s); return [`<b>${esc(s.name)}</b><br><span class="rp-mut">${esc(lab(STYPES, s.type))}${s.address ? ' · ' + esc(s.address) : ''}</span>`, esc((s.checkin ? fmtDate(s.checkin) : '') + (s.checkout ? ' → ' + fmtDate(s.checkout) : '')), nt || '', esc(s.status), s.price !== '' && s.price != null ? money(s.price) : '', [s.breakfast ? 'Petit-déj. : ' + esc(s.breakfast) : '', s.dist ? esc(s.dist) : '', s.ref ? 'Réf. ' + esc(s.ref) : '', s.cancel ? 'Annulation : ' + esc(s.cancel) : '', lnk(s.link, 'Lien'), lnk(mapUrl(s), 'Carte'), esc(s.notes || '')].filter(Boolean).join('<br>')]; }), [3, 4]);
+  }
+  if (on.eat) {
+    const l = [...c.eat].sort((a, b) => ((a.date || '9999') + (a.time || '')).localeCompare((b.date || '9999') + (b.time || '')));
+    h += '<h2>Restauration</h2>' + rTable(['Quand', 'Lieu', 'Statut', 'Prix / pers.', 'Total estimé', 'Infos'], l.map(e => [esc((e.date ? fmtDate(e.date) : '') + (e.time ? ' ' + e.time : '')), `<b>${esc(e.name)}</b><br><span class="rp-mut">${esc(lab(ETYPES, e.type))}${e.park ? ' · ' + esc(e.park) : ''}${e.cuisine ? ' · ' + esc(e.cuisine) : ''}</span>`, esc(e.status), e.pricePP !== '' && e.pricePP != null ? money(e.pricePP) : '', e.pricePP !== '' && e.pricePP != null ? money(eatTotal(e)) : '', [e.ref ? 'Réf. ' + esc(e.ref) : '', lnk(e.link, 'Lien'), lnk(mapUrl(e), 'Carte'), esc(e.notes || '')].filter(Boolean).join('<br>')]), [3, 4]);
+  }
+  if (on.trans) {
+    const l = [...c.trans].sort((a, b) => ((a.date || '9999') + (a.time || '')).localeCompare((b.date || '9999') + (b.time || '')));
+    h += '<h2>Transports</h2>' + rTable(['Date', 'Mode', 'Trajet', 'Horaires', 'Statut', 'Prix estimé', 'Infos'], l.map(r => [esc(r.date ? fmtDate(r.date) : ''), esc(lab(TMODES, r.mode)), esc((r.from || '?') + ' → ' + (r.to || '?')), esc((r.time || '') + (r.arr ? ' → ' + r.arr : '')), esc(r.status), r.price !== '' && r.price != null ? money(r.price) : '', [r.ref ? 'Réf. ' + esc(r.ref) : '', lnk(r.link, 'Lien'), esc(r.notes || '')].filter(Boolean).join('<br>')]), [5]);
+  }
+  if (on.budget) {
+    const rows = [...c.budget].sort((a, b) => BCATS.indexOf(a.cat) - BCATS.indexOf(b.cat) || (a.date || '').localeCompare(b.date || ''));
+    const cats = BCATS.map(x => [x, rows.filter(r => r.cat === x).reduce((s, r) => s + lineTotal(r), 0)]).filter(x => x[1]);
+    h += '<h2>Budget prévisionnel</h2>' + rTable(['Libellé', 'Catégorie', 'Calcul', 'Total estimé'], rows.map(r => [esc(r.label), esc(r.cat), esc(bDetail(r)), money(lineTotal(r))]), [2, 3], ['<b>Total estimé</b>', '', '', money(P)]);
+    h += '<h3>Par catégorie</h3>' + rTable(['Catégorie', 'Montant', 'Part'], cats.map(x => [esc(x[0]), money(x[1]), (P ? Math.round(x[1] / P * 100) : 0) + ' %']), [1, 2]);
+    if (n) h += `<p>Soit <b>${money(P / n)}</b> par personne (${n} participants).</p>`;
+    h += '<p class="rp-mut">Montants prévisionnels, sans suivi des dépenses réelles.</p>';
+  }
+  if (on.attr) {
+    const l = [...c.attr].sort(byRank);
+    h += '<h2>Attractions & classement</h2>' + rTable(['#', 'Attraction', 'Parc', 'Intensité', 'Priorité', 'Statut', 'Caractéristiques', 'Notes'], l.map(a => [a.rank ?? '', `<b>${esc(a.name)}</b><br><span class="rp-mut">${esc(lab(ATYPES, a.type))}${a.maker ? ' · ' + esc(a.maker) : ''}</span>`, esc(a.park || ''), '●'.repeat(a.thrill || 1) + '○'.repeat(5 - (a.thrill || 1)), esc(lab(APRIO, a.prio)), esc(a.status) + (a.myRating ? ' · ' + a.myRating + '/5' : ''), [a.hgt ? a.hgt + ' m' : '', a.spd ? a.spd + ' km/h' : '', a.inv ? a.inv + ' inv.' : '', a.minH ? 'min ' + a.minH + ' cm' : '', a.wait ? '~' + a.wait + ' min' : ''].filter(Boolean).join(' · '), esc(a.notes || '')]));
+  }
+  if (on.places) {
+    const l = mapPlacesAll();
+    h += '<h2>Lieux & liens cartes</h2>' + rTable(['Lieu', 'Type', 'Jour', 'Adresse', 'Carte'], l.map(p => [esc(p.name), esc(lab(PTYPES, p.type)), esc(p.day ? fmtDate(p.day) : ''), esc(p.address || ''), lnk(mapUrl(p), 'Ouvrir')]));
+  }
+  if (on.todo) {
+    const l = [...c.todo].sort((a, b) => (a.done - b.done) || (a.due || '9999').localeCompare(b.due || '9999'));
+    h += '<h2>ToDo</h2>' + rTable(['', 'Tâche', 'Catégorie', 'Responsable', 'Échéance'], l.map(x => [x.done ? '☑' : '☐', esc(x.text), esc(x.cat || ''), esc(x.owner || ''), esc(x.due ? fmtDate(x.due) : '')]));
+  }
+  if (on.media) {
+    const l = [...c.media]; const ph = l.filter(x => x.kind === 'photo' && (x.data || x.url));
+    h += '<h2>Photos & documents</h2>';
+    if (o.photos && !word && ph.length) h += `<div class="rp-ph">${ph.map(x => `<figure><img src="${esc(x.data || x.url)}" alt=""><figcaption>${esc(x.title)}</figcaption></figure>`).join('')}</div>`;
+    h += rTable(['Titre', 'Type', 'Date', 'Lien'], l.filter(x => x.url || word || !o.photos || x.kind !== 'photo').map(x => [esc(x.title), esc(lab([['photo', 'Photo'], ['billet', 'Billet'], ['resa', 'Réservation'], ['doc', 'Document'], ['lien', 'Lien']], x.kind)), esc(x.date ? fmtDate(x.date) : ''), x.url ? lnk(x.url, x.url.length > 60 ? x.url.slice(0, 57) + '…' : x.url) : (x.data ? '(image intégrée)' : '')]));
+  }
+  h += `<p class="rp-mut" style="margin-top:18px">Généré le ${new Date().toLocaleDateString('fr-BE', {day: 'numeric', month: 'long', year: 'numeric'})} avec ParkTrip.</p>`;
+  return h;
+}
+function mapPlacesAll() { const d = UI.mapDay; UI.mapDay = ''; const l = mapPlaces(); UI.mapDay = d; return l; }
+function vReport(m) {
+  const o = UI.rep;
+  m.innerHTML = `<div class="toolbar noprint"><h2>Rapport & export</h2><span class="sp"></span>
+  <button class="btn pri" data-act="rep-print">🖨️ Imprimer / enregistrer en PDF</button><button class="btn" data-act="rep-word">📝 Word (.doc)</button><button class="btn" data-act="rep-xlsx">📊 Excel (.xlsx)</button></div>
+  <div class="card noprint" style="margin-bottom:12px"><h3>Contenu du rapport</h3><div style="display:flex;flex-wrap:wrap;gap:6px 18px">${REP_SECS.map(([k, l]) => `<label><input type="checkbox" data-rep="${k}" ${o.on[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}<label><input type="checkbox" id="repPh" ${o.photos ? 'checked' : ''}> Miniatures des photos (PDF)</label></div>
+  <div class="small mut" style="margin-top:8px">PDF : choisissez « Enregistrer au format PDF » dans la fenêtre d'impression (marges 'Par défaut', cochez « Graphiques d'arrière-plan » pour les couleurs). Excel : une feuille par section, filtrable. Word : document modifiable (sans photos).</div></div>
+  <div class="rp" id="rpBody">${reportHTML(o, false)}</div>`;
+}
+function exportWord() {
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc(T().name)}</title><style>${$('#repcss').textContent.split('@media print')[0].replace(/var\(--bd\)/g, '#ddd')}</style></head><body><div class="rp">${reportHTML(UI.rep, true)}</div></body></html>`;
+  download(fileSlug() + '.doc', '\ufeff' + html, 'application/msword'); toast('Document Word exporté');
+}
+const fileSlug = () => 'ParkTrip_' + (T().name || 'voyage').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\W+/g, '_');
+
+/* --- Excel (.xlsx) : écriture directe du format OOXML, sans bibliothèque --- */
+function buildSheets() {
+  const t = T(), c = t.c, M = v => ({m: num(v)}), has = v => v !== '' && v != null;
+  const mo = v => has(v) ? M(v) : '';
+  const S = [];
+  S.push({name: 'Résumé', rows: [['Voyage', 'Début', 'Fin', 'Participants', 'Budget prévisionnel', 'Par personne', 'Budget cible'], [t.name, t.start, t.end, peopleArr().length || '', M(budgetTotal()), peopleArr().length ? M(budgetTotal() / peopleArr().length) : '', has(t.target) && t.target ? M(t.target) : '']]});
+  const ds = allDates();
+  S.push({name: 'Programme', rows: [['Jour', 'Date', 'Début', 'Fin', 'Type', 'Activité', 'Lieu', 'Fait', 'Notes'], ...[...c.prog].sort((a, b) => ((a.date || '9999') + (a.time || '')).localeCompare((b.date || '9999') + (b.time || ''))).map(p => [p.date ? (dayIndex(p.date) || '') : '', p.date || '', p.time || '', p.end || '', lab(KINDS, p.kind), p.title, p.park || '', p.done ? 'Oui' : '', p.notes || ''])]});
+  S.push({name: 'Hébergement', rows: [['Nom', 'Type', 'Arrivée', 'Départ', 'Nuits', 'Statut', 'Prix estimé', 'Prix / nuit', 'Petit-déj.', 'Parc proche', 'Distance', 'Adresse', 'Réf.', 'Lien', 'Annulation', 'Notes'], ...c.stay.map(s => [s.name, lab(STYPES, s.type), s.checkin || '', s.checkout || '', nightsOf(s) || '', s.status, mo(s.price), has(s.price) && nightsOf(s) ? M(s.price / nightsOf(s)) : '', s.breakfast || '', s.park || '', s.dist || '', s.address || '', s.ref || '', s.link || '', s.cancel || '', s.notes || ''])]});
+  S.push({name: 'Restauration', rows: [['Nom', 'Type', 'Date', 'Heure', 'Lieu', 'Statut', 'Prix / pers.', 'Personnes', 'Total estimé', 'Adresse', 'Lien', 'Notes'], ...c.eat.map(e => [e.name, lab(ETYPES, e.type), e.date || '', e.time || '', e.park || '', e.status, mo(e.pricePP), num(e.ppl) || peopleArr().length || '', has(e.pricePP) ? M(eatTotal(e)) : '', e.address || '', e.link || '', e.notes || ''])]});
+  S.push({name: 'Transports', rows: [['Date', 'Heure', 'Arrivée', 'Mode', 'Départ', 'Destination', 'Statut', 'Prix estimé', 'Réf.', 'Lien', 'Notes'], ...c.trans.map(r => [r.date || '', r.time || '', r.arr || '', lab(TMODES, r.mode), r.from || '', r.to || '', r.status, mo(r.price), r.ref || '', r.link || '', r.notes || ''])]});
+  const brows = [...c.budget].sort((a, b) => BCATS.indexOf(a.cat) - BCATS.indexOf(b.cat));
+  S.push({name: 'Budget', rows: [['Libellé', 'Catégorie', 'Date', 'Base', 'Montant', 'Quantité', 'Total estimé', 'Notes'], ...brows.map(b => [b.label, b.cat, b.date || '', b.basis === 'personne' ? 'Par personne' : 'Groupe', M(b.unit ?? b.planned), (b.qty === '' || b.qty == null) ? 1 : num(b.qty), M(lineTotal(b)), b.notes || '']), ['TOTAL', '', '', '', '', '', M(budgetTotal()), '']]});
+  S.push({name: 'Attractions', rows: [['Rang', 'Attraction', 'Parc', 'Type', 'Intensité /5', 'Priorité', 'Statut', 'Note perso /5', 'Hauteur (m)', 'Vitesse (km/h)', 'Inversions', 'Taille min (cm)', 'Attente (min)', 'Constructeur', 'Lien', 'Notes'], ...[...c.attr].sort(byRank).map(a => [a.rank ?? '', a.name, a.park || '', lab(ATYPES, a.type), a.thrill || '', lab(APRIO, a.prio), a.status, has(a.myRating) ? num(a.myRating) : '', has(a.hgt) ? num(a.hgt) : '', has(a.spd) ? num(a.spd) : '', has(a.inv) ? num(a.inv) : '', has(a.minH) ? num(a.minH) : '', has(a.wait) ? num(a.wait) : '', a.maker || '', a.url || '', a.notes || ''])]});
+  S.push({name: 'ToDo', rows: [['Fait', 'Tâche', 'Catégorie', 'Priorité', 'Responsable', 'Échéance', 'Notes'], ...c.todo.map(x => [x.done ? 'Oui' : '', x.text, x.cat || '', x.prio == 1 ? 'Haute' : x.prio == 3 ? 'Basse' : 'Normale', x.owner || '', x.due || '', x.notes || ''])]});
+  S.push({name: 'Lieux', rows: [['Nom', 'Type', 'Jour', 'Heure', 'Adresse', 'Latitude', 'Longitude', 'Lien carte'], ...mapPlacesAll().map(p => [p.name, lab(PTYPES, p.type), p.day || '', p.time || '', p.address || '', has(p.lat) ? num(p.lat) : '', has(p.lng) ? num(p.lng) : '', mapUrl(p)])]});
+  return S;
+}
+const colName = i => { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+const xe = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function sheetXML(rows) {
+  const w = []; rows.forEach(r => r.forEach((v, i) => { const l = v && typeof v === 'object' ? String(v.m.toFixed(2)).length : String(v ?? '').length; w[i] = Math.max(w[i] || 8, Math.min(60, l + 2)); }));
+  const body = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => {
+    const ref = colName(ci) + (ri + 1);
+    if (ri === 0) return `<c r="${ref}" s="1" t="inlineStr"><is><t>${xe(v)}</t></is></c>`;
+    if (v && typeof v === 'object') return `<c r="${ref}" s="2"><v>${v.m}</v></c>`;
+    if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}"><v>${v}</v></c>`;
+    if (v === '' || v == null) return '';
+    return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+  }).join('')}</row>`).join('');
+  const lastCol = colName(Math.max(0, (rows[0] || []).length - 1));
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${w.map((x, i) => `<col min="${i + 1}" max="${i + 1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData>${rows.length > 1 ? `<autoFilter ref="A1:${lastCol}${rows.length}"/>` : ''}</worksheet>`;
+}
+const CRCT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRCT[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(files) {
+  const te = new TextEncoder(), chunks = [], central = []; let off = 0;
+  files.forEach(f => {
+    const nb = te.encode(f.name), d = te.encode(f.text), crc = crc32(d), sz = d.length;
+    const lh = new DataView(new ArrayBuffer(30)); lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true); lh.setUint16(26, nb.length, true);
+    chunks.push(new Uint8Array(lh.buffer), nb, d);
+    const ch = new DataView(new ArrayBuffer(46)); ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(14, 0x21, true); ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true); ch.setUint16(28, nb.length, true); ch.setUint32(42, off, true);
+    central.push(new Uint8Array(ch.buffer), nb); off += 30 + nb.length + sz;
+  });
+  const cdSize = central.reduce((s, x) => s + x.length, 0);
+  const end = new DataView(new ArrayBuffer(22)); end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
+  return new Blob([...chunks, ...central, new Uint8Array(end.buffer)], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xlsxBlob() {
+  const sheets = buildSheets(); const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', RN = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const files = [
+    {name: '[Content_Types].xml', text: H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>'},
+    {name: '_rels/.rels', text: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {name: 'xl/workbook.xml', text: H + `<workbook xmlns="${NS}" xmlns:r="${RN}"><sheets>${sheets.map((s, i) => `<sheet name="${xe(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`},
+    {name: 'xl/_rels/workbook.xml.rels', text: H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') + `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name: 'xl/styles.xml', text: H + `<styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF6D4AFF"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+    ...sheets.map((s, i) => ({name: `xl/worksheets/sheet${i + 1}.xml`, text: sheetXML(s.rows)}))
+  ];
+  return zipStore(files);
+}
+function exportXlsx() { try { download(fileSlug() + '.xlsx', xlsxBlob()); toast('Classeur Excel exporté'); } catch (e) { toast('Export Excel impossible : ' + e.message, 4000); console.error(e); } }
+
 /* =====================  PARAMÈTRES  ===================== */
 function openSettings() {
   const sz = Math.round((localStorage.getItem(LS) || '').length / 1024);
@@ -741,7 +999,7 @@ async function removePassword() {
   if (!confirm('Retirer le mot de passe ? Les données seront stockées en clair (local et fichier partagé).')) return;
   PWD = null; SALT = null; keyCache = {}; await flush(); toast('Mot de passe retiré'); closeModal(); openSettings();
 }
-function download(name, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type: 'application/json'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+function download(name, data, mime) { const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], {type: mime || 'application/json'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 async function importFile(file) {
   try {
     const txt = await file.text(); const env = JSON.parse(txt);
@@ -759,7 +1017,9 @@ function demoTrip() {
     a('Exemple coaster familial', 'Walibi Belgium', 'family', 2, 'want', 2, {minH: 100}), a('Exemple dark ride', 'Bobbejaanland', 'dark', 2, 'bonus', 3)];
   t.c.attr = A;
   t.c.prog = [{id: uid(), date: f(0), time: '09:00', kind: 'transport', title: 'Départ en voiture', _u: now()}, {id: uid(), date: f(0), time: '10:30', kind: 'attraction', title: A[0].name, park: 'Walibi Belgium', attrId: A[0].id, _u: now()}, {id: uid(), date: f(0), time: '12:30', kind: 'repas', title: 'Pique-nique', _u: now()}];
-  t.c.budget = [{id: uid(), label: 'Billets parc', cat: 'Billets / Parcs', planned: 160, actual: '', paidBy: 'Antoine', _u: now()}, {id: uid(), label: 'Essence + parking', cat: 'Transport', planned: 60, actual: '', _u: now()}];
+  t.c.budget = [{id: uid(), label: 'Billets parc (2 jours)', cat: 'Billets / Parcs', basis: 'personne', unit: 45, qty: 2, notes: 'Estimation à vérifier sur le site du parc', _u: now()}, {id: uid(), label: 'Essence + parking', cat: 'Transport', basis: 'groupe', unit: 60, qty: 1, _u: now()}];
+  t.c.stay = [{id: uid(), name: 'Exemple hôtel proche du parc', type: 'hotel', status: 'Idée', checkin: f(0), checkout: f(2), checkinTime: '15:00', price: 240, breakfast: 'En option', park: 'Walibi Belgium', dist: '10 min en voiture', address: 'Wavre, Belgique', lat: '', lng: '', _u: now()}];
+  t.c.eat = [{id: uid(), name: 'Exemple restaurant du parc', type: 'inpark', status: 'Idée', date: f(0), time: '12:30', pricePP: 18, ppl: '', park: 'Walibi Belgium', _u: now()}];
   t.c.trans = [{id: uid(), mode: 'voiture', from: 'Wavre', to: 'Walibi Belgium', date: f(0), time: '09:00', status: 'À réserver', _u: now()}];
   t.c.todo = [{id: uid(), text: 'Acheter les billets en ligne', cat: 'Réservations', prio: '1', due: f(-7), done: false, _u: now()}, {id: uid(), text: 'Vérifier les horaires d\'ouverture', cat: 'Avant le départ', prio: '2', done: false, _u: now()}];
   return t;
@@ -791,10 +1051,17 @@ document.addEventListener('click', async e => {
     case 'attr-up': moveAttr(id, -1); break;
     case 'attr-down': moveAttr(id, 1); break;
     case 'attr-plan': { const x = C('attr').find(y => y.id === id); editItem('prog', null, {kind: 'attraction', title: x.name, park: x.park, attrId: x.id, date: allDates()[0] || ''}); break; }
-    case 'trans-budget': { const x = C('trans').find(y => y.id === id); upsert('budget', {id: uid(), label: `Transport : ${x.from || ''} → ${x.to || ''}`, cat: 'Transport', planned: x.price || '', actual: x.status === 'Payé' ? x.price : '', date: x.date || ''}); toast('Ligne ajoutée au budget'); break; }
+    case 'link-budget': { const x = C(col).find(y => y.id === id); budgetFor(col, x, true); persist(); render(); toast('Ligne ajoutée au budget (liée)'); break; }
     case 'addmode': UI.addMode = !UI.addMode; render(); break;
-    case 'place-go': { const p = C('places').find(y => y.id === id); if (MAP && p) { MAP.flyTo([p.lat, p.lng], 15); MAP._mk[p.id]?.openPopup(); } break; }
+    case 'place-go': { const p = mapPlaces().find(y => y.id === id); if (MAP && p) { MAP.flyTo([p.lat, p.lng], 15); MAP._mk[p.id]?.openPopup(); } break; }
     case 'geo-add': { const r = UI.geo[+el.dataset.i]; editItem('places', null, {name: r.display_name.split(',')[0], address: r.display_name, lat: +(+r.lat).toFixed(6), lng: +(+r.lon).toFixed(6), day: UI.mapDay}); break; }
+    case 'stay-plan': { const x = C('stay').find(y => y.id === id); editItem('prog', null, {kind: 'hotel', title: 'Arrivée : ' + x.name, date: x.checkin || allDates()[0] || '', time: x.checkinTime || '', stayId: x.id, park: x.park || ''}); break; }
+    case 'eat-plan': { const x = C('eat').find(y => y.id === id); editItem('prog', null, {kind: 'repas', title: x.name, date: x.date || allDates()[0] || '', time: x.time || '', stayId: x.id, park: x.park || ''}); break; }
+    case 'geo-fill': { const f = el.closest('form'); const q = ((f.elements.address && f.elements.address.value) || '').trim() || ((f.elements.name && f.elements.name.value) || '').trim(); if (!q) { toast('Saisissez une adresse ou un nom'); break; }
+      try { const r = await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=fr&q=' + encodeURIComponent(q))).json(); if (!r.length) { toast('Aucun résultat pour « ' + q + ' »'); break; } f.elements.lat.value = (+r[0].lat).toFixed(6); f.elements.lng.value = (+r[0].lon).toFixed(6); toast('Coordonnées trouvées : ' + r[0].display_name.slice(0, 60)); } catch (e) { toast('Recherche impossible (hors ligne ?)'); } break; }
+    case 'rep-print': window.print(); break;
+    case 'rep-word': exportWord(); break;
+    case 'rep-xlsx': exportXlsx(); break;
     case 'media-up': $('#fileIn').click(); break;
     case 'media-open': { const x = C('media').find(y => y.id === id); const src = x.data || (x.kind === 'photo' ? x.url : ''); if (src) lightbox(src, x.title); else if (x.url) window.open(x.url, '_blank', 'noopener'); else editItem('media', id); break; }
     case 'pwd-set': setPassword(); break;
@@ -819,6 +1086,8 @@ document.addEventListener('change', e => {
   else if (t.id === 'as') { UI.attrF.status = t.value; render(); } else if (t.id === 'aso') { UI.attrSort = t.value; render(); }
   else if (t.id === 'todoF') { UI.todoF = t.value; render(); } else if (t.id === 'mf') { UI.mediaF = t.value; render(); }
   else if (t.id === 'mday') { UI.mapDay = t.value; render(); }
+  else if (t.dataset && t.dataset.rep) { UI.rep.on[t.dataset.rep] = t.checked; render(); }
+  else if (t.id === 'repPh') { UI.rep.photos = t.checked; render(); }
   else if (t.id === 'fileIn') { importPhotos([...t.files]); t.value = ''; }
   else if (t.id === 'impIn') { if (t.files[0]) importFile(t.files[0]); t.value = ''; }
 });
