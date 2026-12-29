@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ParkTrip – Planificateur de mini-trips parcs d'attractions</title>
+<style>
+:root{--bg:#f4f5fb;--card:#fff;--tx:#1c2033;--mut:#6b7190;--bd:#e2e5f1;--ac:#6d4aff;--ac-s:#ece8ff;--ac2:#00a99a;--warn:#f08a24;--bad:#e5484d;--ok:#2fa866;--sh:0 1px 3px rgba(20,25,60,.08),0 4px 14px rgba(20,25,60,.05);--r:14px}
+[data-theme=dark]{--bg:#12141f;--card:#1b1e2d;--tx:#e8eaf6;--mut:#9aa0c0;--bd:#2c3047;--ac:#9a82ff;--ac-s:#2a2548;--ac2:#2fd1c0;--sh:0 1px 3px rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+header.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--bd);display:flex;gap:10px;align-items:center;padding:8px 16px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:17px;letter-spacing:-.3px;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sp{flex:1}
+select,input[type=text],input[type=number],input[type=date],input[type=time],input[type=url],input[type=password],input[type=search],textarea{background:var(--card);border:1px solid var(--bd);border-radius:9px;padding:7px 10px;width:100%;outline:none}
+select:focus,input:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--ac-s)}
+header select{width:auto;max-width:260px;font-weight:600}
+.btn{border:1px solid var(--bd);background:var(--card);border-radius:9px;padding:7px 12px;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--ac);color:var(--ac)}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn.pri:hover{filter:brightness(1.1);color:#fff}
+.btn.dng{color:var(--bad)}
+.btn.sm{padding:3px 8px;font-size:12px}
+.ib{border:0;background:transparent;border-radius:8px;padding:4px 7px;font-size:15px;opacity:.75}
+.ib:hover{background:var(--ac-s);opacity:1}
+.sync{font-size:12px;color:var(--mut);padding:3px 9px;border:1px solid var(--bd);border-radius:20px;white-space:nowrap}
+.sync.ok{color:var(--ok)} .sync.pend{color:var(--warn)} .sync.err{color:var(--bad)}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 16px 0;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:53px;z-index:19}
+nav.tabs button{border:0;background:transparent;padding:9px 13px;border-bottom:3px solid transparent;font-weight:600;color:var(--mut);white-space:nowrap;border-radius:8px 8px 0 0}
+nav.tabs button:hover{color:var(--tx)}
+nav.tabs button.on{color:var(--ac);border-bottom-color:var(--ac)}
+main{max-width:1250px;margin:0 auto;padding:16px}
+h2{margin:0 0 4px;font-size:20px} h3{margin:0 0 8px;font-size:15px}
+.mut{color:var(--mut)} .small{font-size:12px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input,.toolbar select{width:auto;min-width:120px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:14px;box-shadow:var(--sh)}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.gm{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.hero{background:linear-gradient(120deg,var(--ac),var(--ac2));color:#fff;border:0}
+.hero h2{font-size:24px} .hero .mut{color:rgba(255,255,255,.85)}
+.cd{font-size:34px;font-weight:800;line-height:1}
+.tile{cursor:pointer;transition:.15s} .tile:hover{transform:translateY(-2px);border-color:var(--ac)}
+.tile .v{font-size:22px;font-weight:800} .tile .l{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--ac2);border-radius:6px}
+.bar.b2>i{background:var(--ac)}
+.day{margin-bottom:14px}
+.dayh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.dayn{background:var(--ac);color:#fff;border-radius:10px;padding:3px 10px;font-weight:700}
+.row{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-top:1px solid var(--bd)}
+.row:first-of-type{border-top:0}
+.row .tm{width:46px;color:var(--mut);font-variant-numeric:tabular-nums;font-size:13px;flex:none}
+.row .ic{width:24px;flex:none;text-align:center;font-size:17px}
+.row.done .tt{text-decoration:line-through;opacity:.55}
+.grow{flex:1;min-width:0}
+.tt{font-weight:600}
+.chip{display:inline-block;background:var(--ac-s);color:var(--ac);border-radius:20px;padding:1px 9px;font-size:12px;font-weight:600;margin:2px 3px 0 0}
+.chip.g{background:rgba(47,168,102,.15);color:var(--ok)} .chip.w{background:rgba(240,138,36,.16);color:var(--warn)} .chip.r{background:rgba(229,72,77,.14);color:var(--bad)} .chip.n{background:var(--bd);color:var(--mut)}
+.acts{display:flex;gap:2px;flex:none;align-items:center}
+.empty{padding:26px;text-align:center;color:var(--mut);border:2px dashed var(--bd);border-radius:var(--r)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--bd);vertical-align:middle}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto}
+.attr{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+.attr.st-Fait{opacity:.7} .attr.st-Ignoré{opacity:.45}
+.rk{width:36px;height:36px;border-radius:50%;background:var(--ac);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.rk.no{background:var(--bd);color:var(--mut)}
+.maplayout{display:grid;grid-template-columns:340px 1fr;gap:12px}
+#map{height:calc(100vh - 190px);min-height:420px;border-radius:var(--r);border:1px solid var(--bd);background:var(--card)}
+.mapside{max-height:calc(100vh - 190px);overflow:auto;display:flex;flex-direction:column;gap:8px}
+.pin{background:var(--ac);border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);width:30px;height:30px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.pin span{transform:rotate(45deg);font-size:15px}
+.plc{padding:8px;border:1px solid var(--bd);border-radius:10px;display:flex;gap:8px;align-items:flex-start;background:var(--card)}
+.media{padding:0;overflow:hidden}
+.media .th{height:140px;background:var(--ac-s);display:flex;align-items:center;justify-content:center;font-size:40px;cursor:pointer;overflow:hidden}
+.media .th img{width:100%;height:100%;object-fit:cover}
+.media .bd{padding:10px}
+.fgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);font-weight:600}
+.fld.w2{grid-column:1/-1}
+.fld input[type=checkbox]{width:20px;height:20px}
+.ov{position:fixed;inset:0;background:rgba(10,12,30,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto}
+.modal{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:560px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.modal.wide{max-width:720px}
+.modal h3{font-size:17px;margin-bottom:12px}
+.mf{display:flex;gap:8px;margin-top:14px;align-items:center}
+#gate{position:fixed;inset:0;z-index:100;background:linear-gradient(135deg,#2b1f6e,#00897e);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#gate .box{background:var(--card);border-radius:18px;padding:26px;max-width:460px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#gate .box .btn{display:block;width:100%;margin-top:8px;text-align:center}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:10px;z-index:200;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:150;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#fff;padding:12px}
+.lb img{max-width:94vw;max-height:84vh;border-radius:8px}
+.stars{color:#f5b301;letter-spacing:1px}
+.over{color:var(--bad)}
+@media(max-width:820px){.maplayout{grid-template-columns:1fr}.mapside{max-height:none}#map{height:420px}.fgrid{grid-template-columns:1fr}nav.tabs{top:96px}}
+@media print{header.top,nav.tabs,.toolbar,.acts,.btn,.ib{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+
+<div id="gate" class="hidden"><div class="box" id="gatebox"></div></div>
+
+<header class="top hidden" id="hdr">
+  <span class="logo">🎢 ParkTrip</span>
+  <select id="tripSel" title="Voyage"></select>
+  <button class="ib" data-act="trip-new" title="Nouveau voyage">➕</button>
+  <button class="ib" data-act="trip-edit" title="Modifier le voyage">✏️</button>
+  <button class="ib" data-act="trip-dup" title="Dupliquer le voyage">📄</button>
+  <span class="sp"></span>
+  <button class="btn sm hidden" id="reconnect" data-act="reconnect">🔌 Reconnecter le fichier partagé</button>
+  <span class="sync" id="sync">●</span>
+  <button class="ib" data-act="print" title="Imprimer / PDF">🖨️</button>
+  <button class="ib" data-act="theme" title="Thème clair / sombre">🌗</button>
+  <button class="ib" data-act="settings" title="Paramètres, mot de passe, partage">⚙️</button>
+</header>
+<nav class="tabs hidden" id="tabs"></nav>
+<main id="main"></main>
+<div id="toast"></div>
+<div id="modalRoot"></div>
+<script>
+/* =====================  UTILITAIRES  ===================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const now = () => Date.now();
+const todayStr = () => new Date().toLocaleDateString('sv-SE');
+const fmtDate = (d, o) => d ? new Date(d + 'T12:00:00').toLocaleDateString('fr-BE', o || {weekday:'short', day:'numeric', month:'short'}) : '';
+const b64e = u8 => { let s = ''; const n = 0x8000; for (let i = 0; i < u8.length; i += n) s += String.fromCharCode.apply(null, u8.subarray(i, i + n)); return btoa(s); };
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+let toastT;
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+
+/* =====================  MODÈLE  ===================== */
+const KEYS = ['prog', 'budget', 'trans', 'places', 'todo', 'attr', 'media'];
+const KINDS = [['attraction','🎢 Attraction'],['parc','🎡 Entrée / parc'],['repas','🍽️ Repas'],['transport','🚆 Transport'],['hotel','🏨 Hébergement'],['show','🎭 Spectacle'],['pause','☕ Pause'],['autre','📌 Autre']];
+const KICON = Object.fromEntries(KINDS.map(([k, l]) => [k, l.split(' ')[0]]));
+const BCATS = ['Transport','Hébergement','Billets / Parcs','Restauration','Activités / Souvenirs','Autre'];
+const TMODES = [['voiture','🚗 Voiture'],['train','🚆 Train'],['avion','✈️ Avion'],['bus','🚌 Bus / navette'],['metro','🚇 Tram / métro'],['taxi','🚕 Taxi / VTC'],['velo','🚲 Vélo'],['marche','🚶 À pied'],['bateau','⛴️ Bateau'],['autre','📌 Autre']];
+const TICON = Object.fromEntries(TMODES.map(([k, l]) => [k, l.split(' ')[0]]));
+const TSTAT = ['À réserver','Réservé','Payé','Annulé'];
+const PTYPES = [['parc','🎢 Parc'],['hotel','🏨 Hébergement'],['resto','🍔 Restaurant'],['transport','🚉 Gare / arrêt'],['parking','🅿️ Parking'],['shop','🛍️ Shopping'],['autre','📍 Autre']];
+const PICON = Object.fromEntries(PTYPES.map(([k, l]) => [k, l.split(' ')[0]]));
+const ATYPES = [['coaster','🎢 Montagnes russes'],['launch','🚀 Launch coaster'],['wood','🪵 Coaster bois'],['water','🌊 Aquatique'],['dark','👻 Dark ride'],['flat','🎡 Flat ride'],['family','🎠 Familial'],['sim','🥽 Simulateur'],['show','🎭 Spectacle'],['autre','⭐ Autre']];
+const AICON = Object.fromEntries(ATYPES.map(([k, l]) => [k, l.split(' ')[0]]));
+const ASTAT = ['À faire','Fait','Ignoré'];
+const APRIO = [['must','⭐ Incontournable'],['want','👍 Souhaité'],['bonus','🎁 Si temps']];
+const THRILL = [[1,'1 – Familial'],[2,'2 – Modéré'],[3,'3 – Intense'],[4,'4 – Très intense'],[5,'5 – Extrême']];
+const TCATS = ['Réservations','Documents','Bagages','Avant le départ','Sur place','Autre'];
+
+function newTrip(o = {}) {
+  return Object.assign({
+    id: uid(), name: 'Nouveau mini-trip', start: '', end: '', cur: 'EUR', target: 0, people: '', parks: '', notes: '',
+    dayMeta: {}, c: Object.fromEntries(KEYS.map(k => [k, []])), del: {}, _m: now(), _u: now()
+  }, o);
+}
+function newDB() { return {v: 1, trips: [], del: {}}; }
+
+let DB = null;
+const UI = {tab: 'overview', tripId: null, attrSort: 'rank', attrF: {q: '', park: '', type: '', status: ''}, mapDay: '', todoF: 'all', addMode: false, geo: [], mediaF: ''};
+const T = () => DB.trips.find(t => t.id === UI.tripId);
+const C = k => T().c[k];
+function ensureTrip() {
+  if (!DB.trips.length) { UI.tripId = null; return; }
+  if (!DB.trips.some(t => t.id === UI.tripId)) UI.tripId = (localStorage.getItem('parktrip_last') && DB.trips.find(t => t.id === localStorage.getItem('parktrip_last'))) ? localStorage.getItem('parktrip_last') : DB.trips[0].id;
+}
+function parksList() {
+  const t = T(); const s = new Set((t.parks || '').split(',').map(x => x.trim()).filter(Boolean));
+  t.c.attr.forEach(a => a.park && s.add(a.park)); t.c.prog.forEach(a => a.park && s.add(a.park));
+  return [...s].sort();
+}
+function allDates() {
+  const t = T(); const s = new Set();
+  if (t.start && t.end) {
+    let d = new Date(t.start + 'T00:00:00Z'); const e = new Date(t.end + 'T00:00:00Z'); let n = 0;
+    while (d <= e && n < 60) { s.add(d.toISOString().slice(0, 10)); d = new Date(d.getTime() + 864e5); n++; }
+  } else if (t.start) s.add(t.start);
+  t.c.prog.forEach(p => p.date && s.add(p.date));
+  return [...s].sort();
+}
+function dayIndex(d) { const t = T(); if (!t.start) return null; return Math.round((new Date(d + 'T00:00:00Z') - new Date(t.start + 'T00:00:00Z')) / 864e5) + 1; }
+const money = n => { try { return new Intl.NumberFormat('fr-BE', {style: 'currency', currency: T()?.cur || 'EUR'}).format(n || 0); } catch (e) { return (n || 0).toFixed(2); } };
+const peopleArr = () => (T().people || '').split(',').map(x => x.trim()).filter(Boolean);
+
+/* ---- CRUD ---- */
+function upsert(k, it) {
+  const arr = C(k); it._u = now(); const i = arr.findIndex(x => x.id === it.id);
+  if (i < 0) arr.push(it); else arr[i] = it;
+  delete T().del[it.id]; persist(); render();
+}
+function removeItem(k, id) {
+  const t = T(); t.c[k] = t.c[k].filter(x => x.id !== id); t.del[id] = now(); persist(); render();
+}
+function touchItem(k, id, patch) {
+  const it = C(k).find(x => x.id === id); if (!it) return; Object.assign(it, patch); it._u = now(); persist(); render();
+}
+
+/* ---- FUSION (multi-utilisateur : dernière modification gagne, élément par élément) ---- */
+function mergeTrip(a, b) {
+  const m = (a._m || 0) >= (b._m || 0) ? a : b;
+  const out = {...m}; out.c = {}; out.del = {};
+  [a.del || {}, b.del || {}].forEach(d => Object.keys(d).forEach(id => out.del[id] = Math.max(out.del[id] || 0, d[id])));
+  KEYS.forEach(k => {
+    const map = new Map();
+    [...(a.c[k] || []), ...(b.c[k] || [])].forEach(it => { const o = map.get(it.id); if (!o || (it._u || 0) > (o._u || 0)) map.set(it.id, it); });
+    out.c[k] = [...map.values()].filter(it => !(out.del[it.id] > (it._u || 0)));
+  });
+  out._u = Math.max(a._u || 0, b._u || 0);
+  return JSON.parse(JSON.stringify(out));
+}
+function mergeDB(a, b) {
+  const out = newDB(); out.del = {};
+  [a.del || {}, b.del || {}].forEach(d => Object.keys(d).forEach(id => out.del[id] = Math.max(out.del[id] || 0, d[id])));
+  const map = new Map();
+  [...a.trips, ...b.trips].forEach(t => { const o = map.get(t.id); map.set(t.id, o ? mergeTrip(o, t) : JSON.parse(JSON.stringify(t))); });
+  out.trips = [...map.values()].filter(t => !(out.del[t.id] > Math.max(t._m || 0, t._u || 0)));
+  return out;
+}
+
+/* =====================  CHIFFREMENT & PERSISTANCE  ===================== */
+const LS = 'parktrip_v1';
+const enc = new TextEncoder(), dec = new TextDecoder();
+let PWD = null, SALT = null, FH = null, FHok = false, lastMod = 0, keyCache = {}, flushing = false, saveT;
+
+async function getKey(saltB64) {
+  if (keyCache[saltB64]) return keyCache[saltB64];
+  const base = await crypto.subtle.importKey('raw', enc.encode(PWD), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: b64d(saltB64), iterations: 250000, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+  return keyCache[saltB64] = key;
+}
+async function pack() {
+  if (PWD) {
+    if (!SALT) SALT = b64e(crypto.getRandomValues(new Uint8Array(16)));
+    const key = await getKey(SALT); const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, enc.encode(JSON.stringify(DB))));
+    return JSON.stringify({app: 'parktrip', v: 1, enc: true, salt: SALT, iv: b64e(iv), ct: b64e(ct)});
+  }
+  return JSON.stringify({app: 'parktrip', v: 1, enc: false, data: DB});
+}
+async function unpack(text) {
+  const e = JSON.parse(text);
+  if (!e.enc) return e.data;
+  if (!PWD) throw new Error('LOCKED');
+  const key = await getKey(e.salt);
+  try { return JSON.parse(dec.decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64d(e.iv)}, key, b64d(e.ct)))); }
+  catch (err) { throw new Error('BADPWD'); }
+}
+function setSync(state) {
+  const s = $('#sync'); if (!s) return;
+  const where = FH ? (FHok ? 'fichier partagé' : 'fichier déconnecté') : 'local';
+  const lock = PWD ? '🔒 ' : '';
+  s.className = 'sync ' + (state === 'ok' ? 'ok' : state === 'pend' ? 'pend' : state === 'err' ? 'err' : '');
+  s.textContent = lock + (state === 'pend' ? 'Enregistrement…' : state === 'err' ? 'Erreur d\'enregistrement' : '✔ ' + where);
+  $('#reconnect').classList.toggle('hidden', !(FH && !FHok));
+}
+function persist() { setSync('pend'); clearTimeout(saveT); saveT = setTimeout(flush, 500); }
+async function flush() {
+  if (flushing) { persist(); return; }
+  flushing = true;
+  try {
+    const txt = await pack();
+    try { localStorage.setItem(LS, txt); } catch (e) { toast('⚠️ Stockage local plein : connectez un fichier partagé ou allégez les photos.', 5000); }
+    if (FH && FHok) { const w = await FH.createWritable(); await w.write(txt); await w.close(); lastMod = (await FH.getFile()).lastModified; }
+    setSync('ok');
+  } catch (e) { console.error(e); setSync('err'); toast('Erreur d\'enregistrement : ' + e.message, 4000); }
+  flushing = false;
+}
+
+/* IndexedDB (mémorise le fichier partagé) */
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open('parktrip', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbGet(k) { try { const d = await idb(); return await new Promise(r => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => r(q.result); q.onerror = () => r(); }); } catch (e) { return undefined; } }
+async function idbSet(k, v) { try { const d = await idb(); await new Promise(r => { const tx = d.transaction('kv', 'readwrite'); v === undefined ? tx.objectStore('kv').delete(k) : tx.objectStore('kv').put(v, k); tx.oncomplete = r; tx.onerror = r; }); } catch (e) {} }
+
+/* Fichier partagé (File System Access API – Chrome / Edge) */
+const FPICK = {types: [{description: 'ParkTrip', accept: {'application/json': ['.json']}}]};
+async function pullFile(silent) {
+  const f = await FH.getFile(); const txt = await f.text(); lastMod = f.lastModified;
+  if (!txt.trim()) return false;
+  let remote;
+  try { remote = await unpack(txt); }
+  catch (e) {
+    if (e.message === 'LOCKED' || e.message === 'BADPWD') {
+      if (silent) return false;
+      const p = await askPassword(e.message === 'BADPWD' ? 'Mot de passe incorrect pour le fichier partagé. Réessayez :' : 'Mot de passe du fichier partagé :');
+      if (!p) return false; PWD = p; keyCache = {}; return pullFile(false);
+    }
+    throw e;
+  }
+  const env = JSON.parse(txt); if (env.enc) SALT = env.salt;
+  const before = JSON.stringify(DB);
+  DB = DB ? mergeDB(DB, remote) : remote;
+  return JSON.stringify(DB) !== before;
+}
+async function connectFile(create) {
+  if (!window.showOpenFilePicker) { toast('Navigateur non compatible : utilisez Chrome ou Edge.', 4000); return false; }
+  try {
+    let h;
+    if (create) h = await showSaveFilePicker({suggestedName: 'parktrip-data.json', ...FPICK});
+    else [h] = await showOpenFilePicker(FPICK);
+    FH = h; FHok = true; await idbSet('fh', h);
+    await pullFile(false); ensureTrip(); await flush(); render(); setSync('ok');
+    startPoll(); return true;
+  } catch (e) { if (e.name !== 'AbortError') toast('Connexion au fichier impossible : ' + e.message, 4000); return false; }
+}
+async function disconnectFile() { FH = null; FHok = false; await idbSet('fh', undefined); setSync('ok'); }
+async function reconnectFile() {
+  try {
+    if (await FH.requestPermission({mode: 'readwrite'}) !== 'granted') return;
+    FHok = true; if (await pullFile(false)) { ensureTrip(); render(); } await flush(); toast('Fichier partagé reconnecté'); startPoll();
+  } catch (e) { toast('Reconnexion impossible : ' + e.message); }
+}
+let pollT;
+function startPoll() {
+  clearInterval(pollT);
+  pollT = setInterval(async () => {
+    if (!FH || !FHok || flushing || document.hidden) return;
+    try {
+      const f = await FH.getFile(); if (f.lastModified === lastMod) return;
+      if (await pullFile(true)) { ensureTrip(); if (!$('#modalRoot').children.length && !(document.activeElement && $('#main').contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); toast('🔄 Mise à jour reçue du fichier partagé'); persist(); }
+    } catch (e) { /* lecture en cours d'écriture : on réessaiera */ }
+  }, 8000);
+}
+/* =====================  MODALES & FORMULAIRES  ===================== */
+function closeModal(val) { const r = $('#modalRoot'); const top = r.lastElementChild; if (top) { const cb = top._onClose; top.remove(); if (cb) cb(val); } }
+function openModal({title, html, submit = 'Enregistrer', onSubmit, onDelete, wide, onClose, noFooter}) {
+  const ov = document.createElement('div'); ov.className = 'ov'; ov._onClose = onClose;
+  ov.innerHTML = `<form class="modal ${wide ? 'wide' : ''}" autocomplete="off"><h3>${esc(title)}</h3><div class="mbody">${html}</div>
+  ${noFooter ? `<div class="mf"><span class="sp"></span><button type="button" class="btn" data-act="mclose">Fermer</button></div>` :
+  `<div class="mf">${onDelete ? '<button type="button" class="btn dng" data-act="mdel">🗑️ Supprimer</button>' : ''}<span class="sp"></span><button type="button" class="btn" data-act="mclose">Annuler</button><button type="submit" class="btn pri">${esc(submit)}</button></div>`}</form>`;
+  const form = $('form', ov);
+  form.addEventListener('submit', async e => { e.preventDefault(); if (onSubmit) { const r = await onSubmit(form); if (r !== false) { ov._onClose = null; ov.remove(); if (onClose) onClose(null, true); } } });
+  if (onDelete) $('[data-act=mdel]', ov).addEventListener('click', () => { if (confirm('Supprimer définitivement cet élément ?')) { ov._onClose = null; ov.remove(); onDelete(); } });
+  ov.addEventListener('mousedown', e => { if (e.target === ov && !noFooter) { /* clic extérieur ignoré pour éviter les pertes de saisie */ } });
+  $('#modalRoot').appendChild(ov);
+  const f = $('input:not([type=checkbox]),select,textarea', ov); if (f) f.focus();
+  return ov;
+}
+function askPassword(msg, confirmToo) {
+  return new Promise(res => {
+    let done = false;
+    openModal({title: '🔒 Mot de passe', submit: 'Valider',
+      html: `<p class="mut">${esc(msg)}</p><label class="fld"><span>Mot de passe</span><input type="password" name="p" required></label>${confirmToo ? '<label class="fld" style="margin-top:8px"><span>Confirmer</span><input type="password" name="p2" required></label>' : ''}`,
+      onSubmit: f => { const p = f.elements.p.value; if (confirmToo && p !== f.elements.p2.value) { toast('Les deux mots de passe diffèrent'); return false; } if (p.length < 6) { toast('6 caractères minimum'); return false; } done = true; res(p); },
+      onClose: () => { if (!done) res(null); }});
+  });
+}
+
+const parkDL = () => `<datalist id="dl-parks">${parksList().map(p => `<option value="${esc(p)}">`).join('')}</datalist>`;
+const COL = {
+  prog: {label: 'Programme', def: () => ({kind: 'attraction', done: false}), fields: [
+    {k: 'date', l: 'Date', t: 'date'}, {k: 'time', l: 'Début', t: 'time'}, {k: 'end', l: 'Fin', t: 'time'},
+    {k: 'kind', l: 'Type', t: 'select', o: KINDS}, {k: 'title', l: 'Titre', t: 'text', req: 1, w: 2},
+    {k: 'park', l: 'Parc / lieu', t: 'text', list: 'dl-parks'}, {k: 'attrId', l: 'Attraction liée', t: 'attr'},
+    {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
+  budget: {label: 'Budget', def: () => ({cat: 'Billets / Parcs'}), fields: [
+    {k: 'label', l: 'Libellé', t: 'text', req: 1, w: 2}, {k: 'cat', l: 'Catégorie', t: 'select', o: BCATS}, {k: 'date', l: 'Date', t: 'date'},
+    {k: 'planned', l: 'Prévu (total groupe)', t: 'number', num: 1}, {k: 'actual', l: 'Réel (total groupe)', t: 'number', num: 1},
+    {k: 'paidBy', l: 'Payé par', t: 'text'}, {k: 'notes', l: 'Notes', t: 'text'}]},
+  trans: {label: 'Transport', def: () => ({mode: 'voiture', status: 'À réserver'}), fields: [
+    {k: 'mode', l: 'Mode', t: 'select', o: TMODES}, {k: 'status', l: 'Statut', t: 'select', o: TSTAT},
+    {k: 'from', l: 'Départ', t: 'text'}, {k: 'to', l: 'Arrivée', t: 'text'},
+    {k: 'date', l: 'Date', t: 'date'}, {k: 'time', l: 'Heure de départ', t: 'time'}, {k: 'arr', l: 'Heure d\'arrivée', t: 'time'},
+    {k: 'price', l: 'Prix total', t: 'number', num: 1}, {k: 'ref', l: 'Référence / n° de réservation', t: 'text'}, {k: 'link', l: 'Lien (billet, horaires…)', t: 'url'},
+    {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
+  places: {label: 'Lieu', def: () => ({type: 'autre'}), fields: [
+    {k: 'name', l: 'Nom', t: 'text', req: 1, w: 2}, {k: 'type', l: 'Type', t: 'select', o: PTYPES}, {k: 'day', l: 'Jour', t: 'date'},
+    {k: 'time', l: 'Heure de passage', t: 'time'}, {k: 'address', l: 'Adresse', t: 'text'},
+    {k: 'lat', l: 'Latitude', t: 'number', num: 1, keep: 1}, {k: 'lng', l: 'Longitude', t: 'number', num: 1, keep: 1},
+    {k: 'url', l: 'Lien', t: 'url', w: 2}, {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
+  todo: {label: 'ToDo', def: () => ({cat: 'Avant le départ', prio: '2', done: false}), fields: [
+    {k: 'text', l: 'Tâche', t: 'text', req: 1, w: 2}, {k: 'cat', l: 'Catégorie', t: 'select', o: TCATS}, {k: 'prio', l: 'Priorité', t: 'select', o: [['1', '🔴 Haute'], ['2', '🟠 Normale'], ['3', '⚪ Basse']]},
+    {k: 'owner', l: 'Responsable', t: 'text'}, {k: 'due', l: 'Échéance', t: 'date'}, {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
+  attr: {label: 'Attraction', def: () => ({type: 'coaster', thrill: 3, prio: 'want', status: 'À faire', rank: Math.max(0, ...C('attr').map(a => a.rank || 0)) + 1}), fields: [
+    {k: 'name', l: 'Nom', t: 'text', req: 1, w: 2}, {k: 'park', l: 'Parc', t: 'text', list: 'dl-parks'}, {k: 'type', l: 'Type', t: 'select', o: ATYPES},
+    {k: 'thrill', l: 'Intensité', t: 'select', o: THRILL, num: 1}, {k: 'prio', l: 'Priorité', t: 'select', o: APRIO},
+    {k: 'status', l: 'Statut', t: 'select', o: ASTAT}, {k: 'rank', l: 'Rang (classement perso)', t: 'number', num: 1},
+    {k: 'myRating', l: 'Ma note /5 (après essai)', t: 'number', num: 1}, {k: 'maker', l: 'Constructeur', t: 'text'},
+    {k: 'hgt', l: 'Hauteur (m)', t: 'number', num: 1}, {k: 'spd', l: 'Vitesse (km/h)', t: 'number', num: 1},
+    {k: 'inv', l: 'Inversions', t: 'number', num: 1}, {k: 'minH', l: 'Taille min. (cm)', t: 'number', num: 1},
+    {k: 'wait', l: 'Attente estimée (min)', t: 'number', num: 1}, {k: 'url', l: 'Lien (fiche, RCDB, vidéo…)', t: 'url'},
+    {k: 'notes', l: 'Description / notes', t: 'textarea', w: 2}]},
+  media: {label: 'Photo / document', def: () => ({kind: 'lien'}), fields: [
+    {k: 'title', l: 'Titre', t: 'text', req: 1, w: 2}, {k: 'kind', l: 'Type', t: 'select', o: [['photo', '🖼️ Photo'], ['billet', '🎫 Billet'], ['resa', '📑 Réservation'], ['doc', '📄 Document'], ['lien', '🔗 Lien']]},
+    {k: 'date', l: 'Date', t: 'date'}, {k: 'url', l: 'Lien (Drive, OneDrive, SharePoint, URL d\'image…)', t: 'url', w: 2},
+    {k: 'attrId', l: 'Attraction liée', t: 'attr'}, {k: 'notes', l: 'Notes', t: 'textarea'}]},
+};
+function fieldHTML(f, v) {
+  const id = 'f_' + f.k, val = v ?? ''; let inp;
+  if (f.t === 'textarea') inp = `<textarea id="${id}" name="${f.k}" rows="3">${esc(val)}</textarea>`;
+  else if (f.t === 'select' || f.t === 'attr') {
+    const opts = f.t === 'attr' ? [['', '—'], ...C('attr').map(a => [a.id, a.name])] : f.o.map(o => Array.isArray(o) ? o : [o, o]);
+    inp = `<select id="${id}" name="${f.k}">${opts.map(([a, b]) => `<option value="${esc(a)}"${String(a) === String(val) ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
+  } else if (f.t === 'check') inp = `<input type="checkbox" id="${id}" name="${f.k}"${val ? ' checked' : ''}>`;
+  else inp = `<input id="${id}" name="${f.k}" type="${f.t}" value="${esc(val)}" ${f.t === 'number' ? 'step="any"' : ''} ${f.list ? `list="${f.list}"` : ''} ${f.req ? 'required' : ''}>`;
+  return `<label class="fld ${f.w ? 'w2' : ''}"><span>${esc(f.l)}</span>${inp}</label>`;
+}
+function readForm(form, fields, base) {
+  const it = {...base};
+  fields.forEach(f => {
+    const el = form.elements[f.k]; if (!el) return;
+    if (f.t === 'check') it[f.k] = el.checked;
+    else if (f.num) it[f.k] = el.value === '' ? '' : parseFloat(el.value);
+    else it[f.k] = el.value.trim();
+  });
+  return it;
+}
+function editItem(k, id, defaults = {}) {
+  const cfg = COL[k]; const ex = id ? C(k).find(x => x.id === id) : null;
+  const it = ex ? {...ex} : {id: uid(), ...cfg.def(), ...defaults};
+  openModal({
+    title: (ex ? 'Modifier — ' : 'Ajouter — ') + cfg.label, wide: true,
+    html: parkDL() + `<div class="fgrid">${cfg.fields.map(f => fieldHTML(f, it[f.k])).join('')}</div>`,
+    onSubmit: f => { const n = readForm(f, cfg.fields, it); upsert(k, n); },
+    onDelete: ex ? () => removeItem(k, ex.id) : null
+  });
+}
+const TFIELDS = [
+  {k: 'name', l: 'Nom du voyage', t: 'text', req: 1, w: 2}, {k: 'start', l: 'Début', t: 'date'}, {k: 'end', l: 'Fin', t: 'date'},
+  {k: 'cur', l: 'Devise', t: 'select', o: [['EUR', 'EUR €'], ['USD', 'USD $'], ['GBP', 'GBP £'], ['CHF', 'CHF']]}, {k: 'target', l: 'Budget cible (total)', t: 'number', num: 1},
+  {k: 'people', l: 'Participants (séparés par des virgules)', t: 'text', w: 2}, {k: 'parks', l: 'Parcs visés (séparés par des virgules)', t: 'text', w: 2},
+  {k: 'notes', l: 'Notes générales', t: 'textarea', w: 2}];
+function editTrip(isNew) {
+  const ex = isNew ? newTrip({name: ''}) : T();
+  openModal({title: isNew ? 'Nouveau voyage' : 'Modifier le voyage', wide: true,
+    html: `<div class="fgrid">${TFIELDS.map(f => fieldHTML(f, ex[f.k])).join('')}</div>`,
+    onSubmit: f => {
+      const n = readForm(f, TFIELDS, ex); n._m = now(); n._u = now();
+      if (isNew) { DB.trips.push(n); UI.tripId = n.id; delete DB.del[n.id]; }
+      else { const i = DB.trips.findIndex(t => t.id === n.id); DB.trips[i] = n; }
+      persist(); renderShell(); render();
+    },
+    onDelete: isNew ? null : () => { const t = T(); DB.trips = DB.trips.filter(x => x.id !== t.id); DB.del[t.id] = now(); persist(); ensureTrip(); renderShell(); render(); }
+  });
+}
+
+/* =====================  VUES  ===================== */
+const TABS = [['overview', '🏠 Vue d\'ensemble'], ['prog', '📅 Programme'], ['budget', '💶 Budget'], ['trans', '🚆 Transports'], ['map', '🗺️ Carte'], ['todo', '✅ ToDo'], ['attr', '🎢 Attractions'], ['media', '📷 Photos & docs']];
+let MAP = null;
+const emptyBox = (msg, act, label) => `<div class="empty">${msg}${act ? `<br><br><button class="btn pri" data-act="${act}">${label}</button>` : ''}</div>`;
+const stars = n => n ? `<span class="stars">${'★'.repeat(Math.round(n))}${'☆'.repeat(5 - Math.round(n))}</span>` : '';
+const gmapsLink = (p) => (p.lat !== '' && p.lat != null && p.lng !== '' && p.lng != null) ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address || p.name || '')}`;
+
+function renderShell() {
+  $('#tripSel').innerHTML = DB.trips.map(t => `<option value="${t.id}"${t.id === UI.tripId ? ' selected' : ''}>${esc(t.name || 'Sans titre')}</option>`).join('') || '<option>(aucun voyage)</option>';
+  $('#tabs').innerHTML = TABS.map(([k, l]) => `<button data-act="tab" data-tab="${k}" class="${UI.tab === k ? 'on' : ''}">${l}</button>`).join('');
+  setSync('ok');
+}
+function render() {
+  if (MAP) { try { MAP.remove(); } catch (e) {} MAP = null; }
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === UI.tab));
+  const m = $('#main');
+  if (!T()) { m.innerHTML = emptyBox('Aucun voyage pour le moment.<br>Créez votre premier mini-trip !', 'trip-new', '➕ Créer un voyage'); return; }
+  localStorage.setItem('parktrip_last', UI.tripId);
+  ({overview: vOverview, prog: vProg, budget: vBudget, trans: vTrans, map: vMap, todo: vTodo, attr: vAttr, media: vMedia})[UI.tab](m);
+}
+
+/* ---------- Vue d'ensemble ---------- */
+function vOverview(m) {
+  const t = T(), c = t.c, td = todayStr();
+  const planned = c.budget.reduce((s, b) => s + num(b.planned), 0), actual = c.budget.reduce((s, b) => s + num(b.actual), 0);
+  const todoDone = c.todo.filter(x => x.done).length, aDone = c.attr.filter(a => a.status === 'Fait').length, aAll = c.attr.filter(a => a.status !== 'Ignoré').length;
+  let cd = '', cdl = '';
+  if (t.start) {
+    const d = Math.round((new Date(t.start + 'T00:00:00') - new Date(td + 'T00:00:00')) / 864e5);
+    if (d > 0) { cd = 'J-' + d; cdl = 'avant le départ'; } else if (t.end && td <= t.end) { cd = 'En cours'; cdl = 'profitez-en !'; } else { cd = 'Terminé'; cdl = 'souvenirs…'; }
+  }
+  const nbDays = t.start && t.end ? allDates().filter(d => d >= t.start && d <= t.end).length : 0;
+  const upcoming = c.prog.filter(p => !p.done && (p.date || '') >= (td > (t.start || '') ? td : (t.start || ''))).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).slice(0, 6);
+  const todos = c.todo.filter(x => !x.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.prio - b.prio).slice(0, 5);
+  const musts = c.attr.filter(a => a.status === 'À faire' && a.prio === 'must').sort((a, b) => (a.rank || 999) - (b.rank || 999)).slice(0, 6);
+  const budgetPct = t.target ? Math.min(100, Math.round((planned || actual) / t.target * 100)) : 0;
+  m.innerHTML = `
+  <div class="card hero" style="margin-bottom:12px"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
+    <div class="grow"><h2>${esc(t.name)}</h2><div class="mut">${t.start ? fmtDate(t.start, {day: 'numeric', month: 'long', year: 'numeric'}) : 'Dates à définir'}${t.end ? ' → ' + fmtDate(t.end, {day: 'numeric', month: 'long', year: 'numeric'}) : ''}${nbDays ? ` · ${nbDays} jour${nbDays > 1 ? 's' : ''}` : ''}${peopleArr().length ? ` · ${peopleArr().length} participant${peopleArr().length > 1 ? 's' : ''}` : ''}</div>
+    ${t.parks ? `<div style="margin-top:6px">🎢 ${esc(t.parks)}</div>` : ''}${t.notes ? `<div class="small" style="margin-top:6px;opacity:.9;white-space:pre-wrap">${esc(t.notes)}</div>` : ''}</div>
+    ${cd ? `<div style="text-align:right"><div class="cd">${cd}</div><div class="mut">${cdl}</div></div>` : ''}</div></div>
+  <div class="grid g4" style="margin-bottom:12px">
+    <div class="card tile" data-act="tab" data-tab="prog"><div class="l">Programme</div><div class="v">${c.prog.length}</div><div class="small mut">activités planifiées</div></div>
+    <div class="card tile" data-act="tab" data-tab="budget"><div class="l">Budget ${t.target ? '(cible ' + money(t.target) + ')' : ''}</div><div class="v">${money(planned)}</div><div class="small ${t.target && planned > t.target ? 'over' : 'mut'}">réel : ${money(actual)}</div>${t.target ? `<div class="bar b2" style="margin-top:6px"><i style="width:${budgetPct}%"></i></div>` : ''}</div>
+    <div class="card tile" data-act="tab" data-tab="trans"><div class="l">Transports</div><div class="v">${c.trans.length}</div><div class="small mut">${c.trans.filter(x => x.status === 'À réserver').length} à réserver</div></div>
+    <div class="card tile" data-act="tab" data-tab="todo"><div class="l">ToDo</div><div class="v">${todoDone}/${c.todo.length}</div><div class="bar" style="margin-top:8px"><i style="width:${c.todo.length ? todoDone / c.todo.length * 100 : 0}%"></i></div></div>
+    <div class="card tile" data-act="tab" data-tab="attr"><div class="l">Attractions</div><div class="v">${aDone}/${aAll}</div><div class="bar" style="margin-top:8px"><i style="width:${aAll ? aDone / aAll * 100 : 0}%"></i></div></div>
+    <div class="card tile" data-act="tab" data-tab="map"><div class="l">Carte</div><div class="v">${c.places.length}</div><div class="small mut">lieux repérés</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>⏭️ Prochaines étapes</h3>${upcoming.length ? upcoming.map(p => `<div class="row"><div class="tm">${p.date ? fmtDate(p.date, {day: 'numeric', month: 'short'}) : ''}<br>${esc(p.time || '')}</div><div class="ic">${KICON[p.kind] || '📌'}</div><div class="grow"><div class="tt">${esc(p.title)}</div><div class="small mut">${esc(p.park || '')}</div></div></div>`).join('') : '<div class="mut">Rien de planifié.</div>'}</div>
+    <div class="card"><h3>✅ À faire en priorité</h3>${todos.length ? todos.map(x => `<div class="row"><input type="checkbox" data-act="todo-toggle" data-id="${x.id}"><div class="grow"><div class="tt">${esc(x.text)}</div><div class="small mut">${esc(x.cat || '')}${x.due ? ' · ' + fmtDate(x.due) : ''}</div></div></div>`).join('') : '<div class="mut">Tout est fait 🎉</div>'}</div>
+    <div class="card"><h3>⭐ Incontournables restantes</h3>${musts.length ? musts.map(a => `<div class="row"><div class="ic">${AICON[a.type] || '⭐'}</div><div class="grow"><div class="tt">${esc(a.name)}</div><div class="small mut">${esc(a.park || '')} · ${'🔥'.repeat(a.thrill || 1)}</div></div></div>`).join('') : '<div class="mut">Aucune attraction marquée « Incontournable ».</div>'}</div>
+  </div>
+  ${!c.prog.length && !c.attr.length ? `<div style="margin-top:12px">${emptyBox('Voyage vide. Commencez par ajouter des attractions ou des journées au programme.')}</div>` : ''}`;
+}
+
+/* ---------- Programme ---------- */
+function vProg(m) {
+  const t = T(), dates = allDates(); const items = C('prog');
+  const nodate = items.filter(p => !p.date);
+  const dayHTML = d => {
+    const list = items.filter(p => p.date === d).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
+    const meta = t.dayMeta[d] || {}; const idx = dayIndex(d);
+    const nPl = C('places').filter(p => p.day === d).length;
+    return `<div class="card day"><div class="dayh">${idx && idx > 0 ? `<span class="dayn">Jour ${idx}</span>` : ''}<h3 style="margin:0">${fmtDate(d, {weekday: 'long', day: 'numeric', month: 'long'})}</h3>
+      ${meta.title ? `<span class="chip">${esc(meta.title)}</span>` : ''}${meta.weather ? `<span class="chip n">${esc(meta.weather)}</span>` : ''}<span class="sp"></span>
+      ${nPl ? `<button class="btn sm" data-act="mapday" data-d="${d}">🗺️ Carte du jour (${nPl})</button>` : ''}
+      <button class="btn sm" data-act="daymeta" data-d="${d}">✏️ Titre du jour</button><button class="btn sm pri" data-act="add" data-col="prog" data-d="${d}">＋ Activité</button></div>
+      ${meta.notes ? `<div class="small mut" style="margin-bottom:6px;white-space:pre-wrap">${esc(meta.notes)}</div>` : ''}
+      ${list.length ? list.map(progRow).join('') : '<div class="mut small">Rien de prévu pour ce jour.</div>'}</div>`;
+  };
+  m.innerHTML = `<div class="toolbar"><h2>Programme jour après jour</h2><span class="sp"></span><button class="btn pri" data-act="add" data-col="prog">＋ Ajouter une activité</button></div>
+  ${!dates.length && !nodate.length ? emptyBox('Définissez les dates du voyage (✏️ en haut) pour voir vos journées, ou ajoutez une activité.', 'trip-edit', '✏️ Définir les dates') : ''}
+  ${dates.map(dayHTML).join('')}
+  ${nodate.length ? `<div class="card day"><h3>Sans date</h3>${nodate.map(progRow).join('')}</div>` : ''}`;
+}
+function progRow(p) {
+  const a = p.attrId ? C('attr').find(x => x.id === p.attrId) : null;
+  return `<div class="row ${p.done ? 'done' : ''}"><div class="tm">${esc(p.time || '')}${p.end ? '<br>' + esc(p.end) : ''}</div><div class="ic">${KICON[p.kind] || '📌'}</div>
+  <div class="grow"><div class="tt">${esc(p.title)}</div><div class="small mut">${esc(p.park || '')}</div>${a ? `<span class="chip">🎢 ${esc(a.name)} ${'🔥'.repeat(a.thrill || 1)}</span>` : ''}${p.notes ? `<div class="small mut" style="white-space:pre-wrap">${esc(p.notes)}</div>` : ''}</div>
+  <div class="acts"><input type="checkbox" data-act="prog-toggle" data-id="${p.id}" ${p.done ? 'checked' : ''} title="Fait"><button class="ib" data-act="edit" data-col="prog" data-id="${p.id}" title="Modifier">✏️</button></div></div>`;
+}
+function editDayMeta(d) {
+  const t = T(); const meta = t.dayMeta[d] || {};
+  const F = [{k: 'title', l: 'Titre / parc du jour', t: 'text', w: 2}, {k: 'weather', l: 'Météo prévue', t: 'text'}, {k: 'notes', l: 'Notes du jour', t: 'textarea', w: 2}];
+  openModal({title: 'Journée du ' + fmtDate(d, {day: 'numeric', month: 'long'}), html: `<div class="fgrid">${F.map(f => fieldHTML(f, meta[f.k])).join('')}</div>`,
+    onSubmit: f => { t.dayMeta[d] = readForm(f, F, {}); t._m = now(); persist(); render(); }});
+}
+
+/* ---------- Budget ---------- */
+function vBudget(m) {
+  const t = T(), rows = [...C('budget')].sort((a, b) => BCATS.indexOf(a.cat) - BCATS.indexOf(b.cat) || (a.date || '').localeCompare(b.date || ''));
+  const P = rows.reduce((s, b) => s + num(b.planned), 0), A = rows.reduce((s, b) => s + num(b.actual), 0);
+  const ppl = peopleArr(); const n = ppl.length || 0; const ref = A || P;
+  const cats = BCATS.map(c => ({c, p: rows.filter(r => r.cat === c).reduce((s, r) => s + num(r.planned), 0), a: rows.filter(r => r.cat === c).reduce((s, r) => s + num(r.actual), 0)})).filter(x => x.p || x.a);
+  const mx = Math.max(1, ...cats.map(x => Math.max(x.p, x.a)));
+  let bal = '';
+  if (n > 1) {
+    const total = rows.reduce((s, r) => s + num(r.actual), 0), share = total / n;
+    const paid = Object.fromEntries(ppl.map(p => [p, 0])); let unk = 0;
+    rows.forEach(r => { if (!num(r.actual)) return; const k = ppl.find(p => p.toLowerCase() === (r.paidBy || '').toLowerCase()); if (k) paid[k] += num(r.actual); else unk += num(r.actual); });
+    bal = `<div class="card" style="margin-top:12px"><h3>⚖️ Partage des frais (réel, à parts égales)</h3><div class="tw"><table><tr><th>Participant</th><th class="n">A payé</th><th class="n">Sa part</th><th class="n">Solde</th></tr>${ppl.map(p => `<tr><td>${esc(p)}</td><td class="n">${money(paid[p])}</td><td class="n">${money(share)}</td><td class="n ${paid[p] - share < -0.005 ? 'over' : ''}">${paid[p] - share >= 0 ? '+' : ''}${money(paid[p] - share)}</td></tr>`).join('')}</table></div>${unk ? `<div class="small mut" style="margin-top:6px">${money(unk)} de dépenses sans « Payé par » reconnu (non attribuées).</div>` : ''}<div class="small mut">Solde positif = doit recevoir · négatif = doit rembourser.</div></div>`;
+  }
+  m.innerHTML = `<div class="toolbar"><h2>Budget</h2><span class="sp"></span><button class="btn pri" data-act="add" data-col="budget">＋ Ajouter une dépense</button></div>
+  <div class="grid g4" style="margin-bottom:12px">
+    <div class="card"><div class="small mut">PRÉVU</div><div style="font-size:22px;font-weight:800">${money(P)}</div></div>
+    <div class="card"><div class="small mut">RÉEL</div><div style="font-size:22px;font-weight:800">${money(A)}</div></div>
+    <div class="card"><div class="small mut">CIBLE</div><div style="font-size:22px;font-weight:800">${t.target ? money(t.target) : '—'}</div>${t.target ? `<div class="small ${ref > t.target ? 'over' : 'mut'}">${ref > t.target ? 'Dépassement : ' : 'Marge : '}${money(Math.abs(t.target - ref))}</div>` : ''}</div>
+    <div class="card"><div class="small mut">PAR PERSONNE ${n ? '(' + n + ')' : ''}</div><div style="font-size:22px;font-weight:800">${n ? money(ref / n) : '—'}</div>${!n ? '<div class="small mut">Renseignez les participants</div>' : ''}</div>
+  </div>
+  ${rows.length ? `<div class="grid g2"><div class="card tw"><table><tr><th>Libellé</th><th>Catégorie</th><th class="n">Prévu</th><th class="n">Réel</th><th>Payé par</th><th></th></tr>
+  ${rows.map(r => `<tr><td><b>${esc(r.label)}</b>${r.date ? `<div class="small mut">${fmtDate(r.date)}</div>` : ''}</td><td><span class="chip n">${esc(r.cat)}</span></td><td class="n">${r.planned !== '' && r.planned != null ? money(r.planned) : '—'}</td><td class="n">${r.actual !== '' && r.actual != null ? money(r.actual) : '—'}</td><td>${esc(r.paidBy || '')}</td><td><button class="ib" data-act="edit" data-col="budget" data-id="${r.id}">✏️</button></td></tr>`).join('')}
+  <tr><th colspan="2">Total</th><th class="n">${money(P)}</th><th class="n">${money(A)}</th><th colspan="2"></th></tr></table></div>
+  <div class="card"><h3>Par catégorie</h3>${cats.map(x => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between"><b>${esc(x.c)}</b><span class="small mut">${money(x.p)} prévu · ${money(x.a)} réel</span></div><div class="bar b2" style="margin:3px 0"><i style="width:${x.p / mx * 100}%"></i></div><div class="bar"><i style="width:${x.a / mx * 100}%"></i></div></div>`).join('')}<div class="small mut">Violet = prévu · Vert = réel</div></div></div>${bal}` : emptyBox('Aucune dépense. Ajoutez billets, hébergement, repas…', 'add-budget', '＋ Ajouter une dépense')}`;
+}
+
+/* ---------- Transports ---------- */
+function vTrans(m) {
+  const rows = [...C('trans')].sort((a, b) => ((a.date || '9999') + (a.time || '')).localeCompare((b.date || '9999') + (b.time || '')));
+  const total = rows.filter(r => r.status !== 'Annulé').reduce((s, r) => s + num(r.price), 0);
+  m.innerHTML = `<div class="toolbar"><h2>Transports</h2><span class="chip n">Total : ${money(total)}</span><span class="sp"></span><button class="btn pri" data-act="add" data-col="trans">＋ Ajouter un transport</button></div>
+  ${rows.length ? rows.map(r => `<div class="card" style="margin-bottom:10px"><div class="row" style="border:0;padding:0"><div class="ic" style="font-size:26px;width:36px">${TICON[r.mode] || '📌'}</div>
+    <div class="grow"><div class="tt">${esc(r.from || '?')} → ${esc(r.to || '?')}</div><div class="small mut">${r.date ? fmtDate(r.date, {weekday: 'long', day: 'numeric', month: 'long'}) : 'Date à définir'}${r.time ? ' · ' + esc(r.time) : ''}${r.arr ? ' → ' + esc(r.arr) : ''}</div>
+    <span class="chip ${r.status === 'Payé' ? 'g' : r.status === 'Réservé' ? '' : r.status === 'Annulé' ? 'r' : 'w'}">${esc(r.status)}</span>${r.price !== '' && r.price != null ? `<span class="chip n">${money(r.price)}</span>` : ''}${r.ref ? `<span class="chip n">Réf. ${esc(r.ref)}</span>` : ''}
+    ${r.link ? ` <a class="chip" href="${esc(r.link)}" target="_blank" rel="noopener">🔗 Lien</a>` : ''}${r.notes ? `<div class="small mut" style="white-space:pre-wrap">${esc(r.notes)}</div>` : ''}</div>
+    <div class="acts"><button class="btn sm" data-act="trans-budget" data-id="${r.id}" title="Créer une ligne de budget">→ Budget</button><button class="ib" data-act="edit" data-col="trans" data-id="${r.id}">✏️</button></div></div></div>`).join('') : emptyBox('Aucun transport. Ajoutez trajets en voiture, train, navettes…', 'add-trans', '＋ Ajouter un transport')}`;
+}
+
+/* ---------- ToDo ---------- */
+function vTodo(m) {
+  let list = [...C('todo')]; const F = UI.todoF;
+  if (F === 'open') list = list.filter(x => !x.done); if (F === 'done') list = list.filter(x => x.done);
+  const all = C('todo'), done = all.filter(x => x.done).length, td = todayStr();
+  const groups = TCATS.map(c => [c, list.filter(x => (x.cat || 'Autre') === c).sort((a, b) => (a.done - b.done) || (a.due || '9999').localeCompare(b.due || '9999') || a.prio - b.prio)]).filter(g => g[1].length);
+  m.innerHTML = `<div class="toolbar"><h2>ToDo</h2><span class="chip">${done}/${all.length} faits</span><span class="sp"></span>
+  <select id="todoF"><option value="all">Tout</option><option value="open">À faire</option><option value="done">Terminé</option></select>
+  <button class="btn pri" data-act="add" data-col="todo">＋ Ajouter</button></div>
+  <div class="bar" style="margin-bottom:12px"><i style="width:${all.length ? done / all.length * 100 : 0}%"></i></div>
+  <form id="quickTodo" class="toolbar"><input type="text" id="qt" placeholder="Ajout rapide : tapez une tâche puis Entrée" style="flex:1"><button class="btn" type="submit">Ajouter</button></form>
+  ${groups.length ? groups.map(([c, l]) => `<div class="card" style="margin-bottom:10px"><h3>${esc(c)}</h3>${l.map(x => `<div class="row ${x.done ? 'done' : ''}"><input type="checkbox" data-act="todo-toggle" data-id="${x.id}" ${x.done ? 'checked' : ''}><div class="grow"><div class="tt">${x.prio == 1 ? '🔴 ' : ''}${esc(x.text)}</div><div class="small mut">${x.owner ? '👤 ' + esc(x.owner) : ''}${x.due ? ` · <span class="${!x.done && x.due < td ? 'over' : ''}">📅 ${fmtDate(x.due)}</span>` : ''}${x.notes ? ' · ' + esc(x.notes) : ''}</div></div><button class="ib" data-act="edit" data-col="todo" data-id="${x.id}">✏️</button></div>`).join('')}</div>`).join('') : emptyBox('Aucune tâche.')}`;
+  $('#todoF').value = F;
+}
+
+/* ---------- Attractions ---------- */
+const byRank = (a, b) => (a.rank ?? 9999) - (b.rank ?? 9999) || a.name.localeCompare(b.name);
+function sortedAttr() {
+  const f = UI.attrF; let l = [...C('attr')];
+  if (f.q) l = l.filter(a => (a.name + ' ' + (a.notes || '') + ' ' + (a.maker || '')).toLowerCase().includes(f.q.toLowerCase()));
+  if (f.park) l = l.filter(a => a.park === f.park); if (f.type) l = l.filter(a => a.type === f.type); if (f.status) l = l.filter(a => a.status === f.status);
+  const s = UI.attrSort;
+  const prioN = {must: 0, want: 1, bonus: 2};
+  const cmp = {rank: byRank, thrill: (a, b) => (b.thrill || 0) - (a.thrill || 0) || byRank(a, b), rating: (a, b) => (b.myRating || 0) - (a.myRating || 0) || byRank(a, b),
+    prio: (a, b) => prioN[a.prio] - prioN[b.prio] || byRank(a, b), park: (a, b) => (a.park || '').localeCompare(b.park || '') || byRank(a, b), name: (a, b) => a.name.localeCompare(b.name),
+    hgt: (a, b) => (b.hgt || 0) - (a.hgt || 0), spd: (a, b) => (b.spd || 0) - (a.spd || 0)}[s];
+  return l.sort(cmp);
+}
+function vAttr(m) {
+  const all = C('attr'), l = sortedAttr(), f = UI.attrF, canMove = UI.attrSort === 'rank';
+  const opt = (arr, v) => arr.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}"${a === v ? ' selected' : ''}>${esc(b)}</option>`; }).join('');
+  m.innerHTML = `<div class="toolbar"><h2>Attractions & coasters</h2><span class="chip">${all.filter(a => a.status === 'Fait').length}/${all.length} faites</span><span class="sp"></span><button class="btn pri" data-act="add" data-col="attr">＋ Ajouter une attraction</button></div>
+  <div class="toolbar"><input type="search" id="aq" placeholder="🔍 Rechercher…" value="${esc(f.q)}">
+  <select id="ap"><option value="">Tous les parcs</option>${opt(parksList(), f.park)}</select>
+  <select id="at"><option value="">Tous les types</option>${opt(ATYPES, f.type)}</select>
+  <select id="as"><option value="">Tous statuts</option>${opt(ASTAT, f.status)}</select>
+  <select id="aso">${opt([['rank', 'Tri : mon classement'], ['prio', 'Tri : priorité'], ['thrill', 'Tri : intensité'], ['rating', 'Tri : ma note'], ['park', 'Tri : parc'], ['hgt', 'Tri : hauteur'], ['spd', 'Tri : vitesse'], ['name', 'Tri : nom']], UI.attrSort)}</select></div>
+  ${canMove ? '<div class="small mut" style="margin:-6px 0 10px">Astuce : utilisez ▲ ▼ pour classer vos attractions (tri « mon classement »).</div>' : ''}
+  ${l.length ? l.map((a, i) => `<div class="card attr st-${a.status}"><div class="rk ${a.rank == null ? 'no' : ''}">${a.rank ?? '–'}</div>
+  <div class="grow"><div class="tt" style="font-size:15px">${AICON[a.type] || '⭐'} ${esc(a.name)} ${a.prio === 'must' ? '<span class="chip w">⭐ Incontournable</span>' : a.prio === 'bonus' ? '<span class="chip n">Si temps</span>' : ''}</div>
+  <div class="small mut">${esc(a.park || '')}${a.maker ? ' · ' + esc(a.maker) : ''}</div>
+  <div style="margin-top:3px"><span class="chip">${'🔥'.repeat(a.thrill || 1)} ${esc((THRILL.find(x => x[0] === a.thrill) || [0, ''])[1].split('– ')[1] || '')}</span>
+  ${a.hgt ? `<span class="chip n">↕ ${a.hgt} m</span>` : ''}${a.spd ? `<span class="chip n">⚡ ${a.spd} km/h</span>` : ''}${a.inv ? `<span class="chip n">🔄 ${a.inv} inv.</span>` : ''}${a.minH ? `<span class="chip n">📏 min ${a.minH} cm</span>` : ''}${a.wait ? `<span class="chip n">⏱ ~${a.wait} min</span>` : ''}
+  <span class="chip ${a.status === 'Fait' ? 'g' : a.status === 'Ignoré' ? 'r' : 'w'}" style="cursor:pointer" data-act="attr-status" data-id="${a.id}" title="Cliquer pour changer le statut">${esc(a.status)}</span> ${stars(a.myRating)}
+  ${a.url ? `<a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener">🔗 Fiche</a>` : ''}</div>
+  ${a.notes ? `<div class="small" style="margin-top:4px;white-space:pre-wrap">${esc(a.notes)}</div>` : ''}</div>
+  <div class="acts">${canMove ? `<button class="ib" data-act="attr-up" data-id="${a.id}" ${i === 0 ? 'disabled' : ''} title="Monter">▲</button><button class="ib" data-act="attr-down" data-id="${a.id}" ${i === l.length - 1 ? 'disabled' : ''} title="Descendre">▼</button>` : ''}
+  <button class="ib" data-act="attr-plan" data-id="${a.id}" title="Planifier au programme">📅</button><button class="ib" data-act="edit" data-col="attr" data-id="${a.id}" title="Modifier">✏️</button></div></div>`).join('') : emptyBox('Aucune attraction. Listez les coasters et attractions que vous voulez faire !', 'add-attr', '＋ Ajouter une attraction')}`;
+}
+function moveAttr(id, dir) {
+  const vis = sortedAttr(); const i = vis.findIndex(a => a.id === id), j = i + dir; if (j < 0 || j >= vis.length) return;
+  const A = vis[i], B = vis[j]; let ra = A.rank, rb = B.rank;
+  if (ra == null || rb == null || ra === rb) { [...C('attr')].sort(byRank).forEach((a, n) => { if (a.rank !== n + 1) { a.rank = n + 1; a._u = now(); } }); ra = A.rank; rb = B.rank; }
+  A.rank = rb; B.rank = ra; A._u = B._u = now(); persist(); render();
+}
+/* ---------- Carte ---------- */
+let leafletP = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (leafletP) return leafletP;
+  return leafletP = new Promise((res, rej) => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(l);
+    const s = document.createElement('script'); s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'; s.onload = res; s.onerror = () => { leafletP = null; rej(new Error('leaflet')); };
+    document.head.appendChild(s);
+  });
+}
+const hasCoord = p => p.lat !== '' && p.lat != null && p.lng !== '' && p.lng != null && isFinite(p.lat) && isFinite(p.lng);
+function mapPlaces() {
+  let l = C('places'); if (UI.mapDay) l = l.filter(p => p.day === UI.mapDay);
+  return l.sort((a, b) => (a.day || '').localeCompare(b.day || '') || (a.time || '99').localeCompare(b.time || '99') || a.name.localeCompare(b.name));
+}
+function routeLink(l) {
+  const pts = l.filter(hasCoord); if (pts.length < 2) return '';
+  const f = p => p.lat + ',' + p.lng, mid = pts.slice(1, -1).slice(0, 8);
+  return `https://www.google.com/maps/dir/?api=1&origin=${f(pts[0])}&destination=${f(pts[pts.length - 1])}${mid.length ? '&waypoints=' + mid.map(f).join('%7C') : ''}&travelmode=driving`;
+}
+function drawGeo() {
+  const g = $('#geo'); if (!g) return;
+  g.innerHTML = UI.geo.length ? `<div class="small mut">Résultats de recherche :</div>` + UI.geo.map((r, i) => `<div class="plc"><div class="grow small">${esc(r.display_name)}</div><button class="btn sm pri" data-act="geo-add" data-i="${i}">＋</button></div>`).join('') : '';
+}
+function vMap(m) {
+  const dates = allDates(), l = mapPlaces(), rl = routeLink(l);
+  m.innerHTML = `<div class="toolbar"><h2>Carte</h2><span class="sp"></span>
+  <select id="mday"><option value="">Tous les jours</option>${dates.map(d => `<option value="${d}"${UI.mapDay === d ? ' selected' : ''}>${fmtDate(d)}</option>`).join('')}</select>
+  ${rl ? `<a class="btn" href="${rl}" target="_blank" rel="noopener">🧭 Itinéraire Google Maps</a>` : ''}
+  <button class="btn ${UI.addMode ? 'pri' : ''}" data-act="addmode">📌 ${UI.addMode ? 'Cliquez sur la carte…' : 'Ajouter en cliquant'}</button>
+  <button class="btn pri" data-act="add" data-col="places">＋ Lieu</button></div>
+  <div class="maplayout"><div class="mapside">
+    <form id="geoForm" style="display:flex;gap:6px"><input type="search" id="geoq" placeholder="Rechercher un lieu, un parc, une adresse…"><button class="btn" type="submit">🔍</button></form>
+    <div id="geo" style="display:flex;flex-direction:column;gap:6px"></div>
+    ${l.length ? l.map(p => `<div class="plc"><div class="ic" style="font-size:20px">${PICON[p.type] || '📍'}</div><div class="grow"><div class="tt">${esc(p.name)}</div><div class="small mut">${p.day ? fmtDate(p.day) : ''}${p.time ? ' · ' + esc(p.time) : ''}${p.address ? '<br>' + esc(p.address) : ''}</div>${!hasCoord(p) ? '<span class="chip w">sans coordonnées</span>' : ''}</div>
+    <div class="acts">${hasCoord(p) ? `<button class="ib" data-act="place-go" data-id="${p.id}" title="Centrer">🎯</button>` : ''}<a class="ib" href="${gmapsLink(p)}" target="_blank" rel="noopener" title="Ouvrir dans Google Maps" style="text-decoration:none">↗️</a><button class="ib" data-act="edit" data-col="places" data-id="${p.id}">✏️</button></div></div>`).join('') : '<div class="empty">Aucun lieu. Recherchez un parc ou cliquez sur la carte.</div>'}
+  </div><div id="map"></div></div>`;
+  drawGeo();
+  const tab = UI.tab;
+  loadLeaflet().then(() => {
+    if (UI.tab !== tab || !$('#map')) return;
+    const pts = l.filter(hasCoord);
+    MAP = L.map('map').setView(pts.length ? [pts[0].lat, pts[0].lng] : [50.6, 4.6], pts.length ? 10 : 6);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(MAP);
+    MAP._mk = {};
+    pts.forEach(p => {
+      const mk = L.marker([p.lat, p.lng], {icon: L.divIcon({className: '', html: `<div class="pin"><span>${PICON[p.type] || '📍'}</span></div>`, iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28]})}).addTo(MAP);
+      mk.bindPopup(`<b>${esc(p.name)}</b><br>${p.day ? fmtDate(p.day) + ' ' : ''}${esc(p.time || '')}${p.notes ? '<br>' + esc(p.notes) : ''}<br><a href="${gmapsLink(p)}" target="_blank" rel="noopener">Google Maps ↗</a> · <a href="#" data-act="edit" data-col="places" data-id="${p.id}">Modifier</a>`);
+      MAP._mk[p.id] = mk;
+    });
+    if (UI.mapDay && pts.length > 1) L.polyline(pts.map(p => [p.lat, p.lng]), {color: '#6d4aff', weight: 3, dashArray: '6 6'}).addTo(MAP);
+    if (pts.length > 1) MAP.fitBounds(pts.map(p => [p.lat, p.lng]), {padding: [40, 40]});
+    MAP.on('click', e => { if (UI.addMode) { UI.addMode = false; editItem('places', null, {lat: +e.latlng.lat.toFixed(6), lng: +e.latlng.lng.toFixed(6), day: UI.mapDay}); } });
+  }).catch(() => { const el = $('#map'); if (el) el.innerHTML = '<div class="empty">Fond de carte indisponible (hors ligne ?).<br>La liste et les liens Google Maps restent utilisables.</div>'; });
+}
+async function geocode(q) {
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=fr&q=' + encodeURIComponent(q));
+    UI.geo = await r.json(); if (!UI.geo.length) toast('Aucun résultat'); drawGeo();
+    if (UI.geo[0] && MAP) MAP.flyTo([+UI.geo[0].lat, +UI.geo[0].lon], 12);
+  } catch (e) { toast('Recherche impossible (hors ligne ?)'); }
+}
+
+/* ---------- Photos & documents ---------- */
+const MICON = {photo: '🖼️', billet: '🎫', resa: '📑', doc: '📄', lien: '🔗'};
+function vMedia(m) {
+  let l = [...C('media')]; if (UI.mediaF) l = l.filter(x => x.kind === UI.mediaF); l.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const size = Math.round(C('media').reduce((s, x) => s + (x.data ? x.data.length : 0), 0) / 1024);
+  m.innerHTML = `<div class="toolbar"><h2>Photos & documents</h2><span class="sp"></span>
+  <select id="mf"><option value="">Tout</option>${[['photo', 'Photos'], ['billet', 'Billets'], ['resa', 'Réservations'], ['doc', 'Documents'], ['lien', 'Liens']].map(([a, b]) => `<option value="${a}"${UI.mediaF === a ? ' selected' : ''}>${b}</option>`).join('')}</select>
+  <button class="btn" data-act="media-up">📷 Importer des photos</button><input type="file" id="fileIn" accept="image/*" multiple class="hidden">
+  <button class="btn pri" data-act="add" data-col="media">＋ Ajouter un lien / document</button></div>
+  <div class="small mut" style="margin:-6px 0 12px">Pour les billets PDF et gros fichiers : collez le lien Drive / OneDrive / SharePoint. Les photos importées sont réduites (≈ 1000 px) et stockées dans les données${size ? ` (actuellement ≈ ${size} Ko)` : ''}.</div>
+  ${l.length ? `<div class="grid gm">${l.map(x => { const a = x.attrId ? C('attr').find(y => y.id === x.attrId) : null; const src = x.data || (x.kind === 'photo' ? x.url : '');
+    return `<div class="card media"><div class="th" data-act="media-open" data-id="${x.id}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : MICON[x.kind] || '🔗'}</div><div class="bd"><div class="tt">${MICON[x.kind] || ''} ${esc(x.title)}</div><div class="small mut">${x.date ? fmtDate(x.date) : ''}${a ? ' · 🎢 ' + esc(a.name) : ''}</div>${x.notes ? `<div class="small">${esc(x.notes)}</div>` : ''}<div style="margin-top:6px;display:flex;gap:6px">${x.url ? `<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">Ouvrir ↗</a>` : ''}<button class="btn sm" data-act="edit" data-col="media" data-id="${x.id}">✏️</button></div></div></div>`; }).join('')}</div>` : emptyBox('Aucun média. Importez des photos ou ajoutez des liens vers vos billets et documents.')}`;
+}
+function compressImage(file, max = 1000, q = 0.72) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const r = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', q)); };
+    img.onerror = () => rej(new Error('Image illisible')); img.src = url;
+  });
+}
+async function importPhotos(files) {
+  let n = 0;
+  for (const f of files) { try { const data = await compressImage(f); C('media').push({id: uid(), title: f.name.replace(/\.[^.]+$/, ''), kind: 'photo', data, date: todayStr(), url: '', _u: now()}); n++; } catch (e) { toast(f.name + ' : ' + e.message); } }
+  if (n) { persist(); render(); toast(n + ' photo(s) ajoutée(s)'); }
+}
+function lightbox(src, cap) {
+  const d = document.createElement('div'); d.className = 'lb'; d.innerHTML = `<img src="${esc(src)}" alt=""><div>${esc(cap)}</div><button class="btn">Fermer</button>`; d.onclick = () => d.remove(); document.body.appendChild(d);
+}
+
+/* =====================  PARAMÈTRES  ===================== */
+function openSettings() {
+  const sz = Math.round((localStorage.getItem(LS) || '').length / 1024);
+  const ov = openModal({title: '⚙️ Paramètres', noFooter: true, wide: true, html: `
+  <div class="card" style="margin-bottom:10px"><h3>🔒 Mot de passe</h3><p class="small mut">Chiffre toutes les données (AES-256) dans ce navigateur <b>et</b> dans le fichier partagé. Sans le mot de passe, les données sont illisibles. <b>Il n'existe aucune récupération en cas d'oubli.</b></p>
+  ${PWD ? '<button class="btn" data-act="pwd-set">Changer le mot de passe</button> <button class="btn dng" data-act="pwd-off">Retirer le mot de passe</button> <button class="btn" data-act="lock">Verrouiller maintenant</button>' : '<button class="btn pri" data-act="pwd-set">Définir un mot de passe</button>'}</div>
+  <div class="card" style="margin-bottom:10px"><h3>👥 Partage multi-utilisateurs</h3><p class="small mut">Choisissez un fichier JSON dans un dossier synchronisé (Google Drive, OneDrive…). Chaque utilisateur ouvre le même fichier : les modifications sont fusionnées automatiquement (≈ toutes les 8 s). Chrome / Edge requis.</p>
+  <p>État : <b>${FH ? (FHok ? 'connecté à ' + esc(FH.name) : 'fichier ' + esc(FH.name) + ' (à reconnecter)') : 'aucun fichier partagé (stockage local seulement)'}</b></p>
+  ${FH ? '<button class="btn dng" data-act="file-off">Déconnecter le fichier</button>' : '<button class="btn pri" data-act="file-open">📂 Ouvrir un fichier partagé</button> <button class="btn" data-act="file-new">🆕 Créer un fichier partagé</button>'}</div>
+  <div class="card" style="margin-bottom:10px"><h3>💾 Sauvegarde</h3><p class="small mut">Stockage local ≈ ${sz} Ko.</p><button class="btn" data-act="export">⬇️ Exporter (JSON${PWD ? ' chiffré' : ''})</button> <button class="btn" data-act="export-trip">⬇️ Exporter ce voyage</button> <button class="btn" data-act="import">⬆️ Importer / fusionner</button><input type="file" id="impIn" accept=".json" class="hidden"></div>
+  <div class="card"><h3>🧹 Autres</h3><button class="btn" data-act="demo">Ajouter un voyage d'exemple</button> <button class="btn dng" data-act="reset">Effacer toutes les données locales</button></div>`});
+}
+async function setPassword() {
+  const p = await askPassword(PWD ? 'Nouveau mot de passe (les autres utilisateurs du fichier partagé devront l\'utiliser) :' : 'Choisissez un mot de passe (6 caractères min.). Il n\'est pas récupérable.', true);
+  if (!p) return; PWD = p; SALT = null; keyCache = {}; await flush(); toast('🔒 Mot de passe défini'); closeModal(); openSettings();
+}
+async function removePassword() {
+  if (!confirm('Retirer le mot de passe ? Les données seront stockées en clair (local et fichier partagé).')) return;
+  PWD = null; SALT = null; keyCache = {}; await flush(); toast('Mot de passe retiré'); closeModal(); openSettings();
+}
+function download(name, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type: 'application/json'})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+async function importFile(file) {
+  try {
+    const txt = await file.text(); const env = JSON.parse(txt);
+    if (env.enc && !PWD) { const p = await askPassword('Fichier chiffré : mot de passe ?'); if (!p) return; PWD = p; keyCache = {}; }
+    const data = await unpack(txt);
+    if (!data || !Array.isArray(data.trips)) throw new Error('format inconnu');
+    DB = mergeDB(DB, data); ensureTrip(); persist(); renderShell(); render(); toast('Import / fusion terminé');
+  } catch (e) { toast('Import impossible : ' + (e.message === 'BADPWD' ? 'mot de passe incorrect' : e.message), 4000); }
+}
+function demoTrip() {
+  const d0 = new Date(Date.now() + 30 * 864e5), f = n => new Date(d0.getTime() + n * 864e5).toLocaleDateString('sv-SE');
+  const t = newTrip({name: 'Exemple – Week-end parcs', start: f(0), end: f(2), cur: 'EUR', target: 600, people: 'Antoine, Ami 1, Ami 2, Ami 3', parks: 'Walibi Belgium, Bobbejaanland', notes: 'Trip d\'exemple : modifiez ou supprimez-le librement.'});
+  const a = (name, park, type, thrill, prio, rank, extra = {}) => ({id: uid(), name, park, type, thrill, prio, rank, status: 'À faire', _u: now(), ...extra});
+  const A = [a('Exemple coaster lancé', 'Walibi Belgium', 'launch', 5, 'must', 1, {hgt: 40, spd: 100, inv: 2, minH: 130, wait: 30, notes: 'Description, ressenti attendu, conseils (single rider, heures creuses…).'}),
+    a('Exemple coaster familial', 'Walibi Belgium', 'family', 2, 'want', 2, {minH: 100}), a('Exemple dark ride', 'Bobbejaanland', 'dark', 2, 'bonus', 3)];
+  t.c.attr = A;
+  t.c.prog = [{id: uid(), date: f(0), time: '09:00', kind: 'transport', title: 'Départ en voiture', _u: now()}, {id: uid(), date: f(0), time: '10:30', kind: 'attraction', title: A[0].name, park: 'Walibi Belgium', attrId: A[0].id, _u: now()}, {id: uid(), date: f(0), time: '12:30', kind: 'repas', title: 'Pique-nique', _u: now()}];
+  t.c.budget = [{id: uid(), label: 'Billets parc', cat: 'Billets / Parcs', planned: 160, actual: '', paidBy: 'Antoine', _u: now()}, {id: uid(), label: 'Essence + parking', cat: 'Transport', planned: 60, actual: '', _u: now()}];
+  t.c.trans = [{id: uid(), mode: 'voiture', from: 'Wavre', to: 'Walibi Belgium', date: f(0), time: '09:00', status: 'À réserver', _u: now()}];
+  t.c.todo = [{id: uid(), text: 'Acheter les billets en ligne', cat: 'Réservations', prio: '1', due: f(-7), done: false, _u: now()}, {id: uid(), text: 'Vérifier les horaires d\'ouverture', cat: 'Avant le départ', prio: '2', done: false, _u: now()}];
+  return t;
+}
+
+/* =====================  ÉVÉNEMENTS  ===================== */
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act, id = el.dataset.id, col = el.dataset.col;
+  if (el.tagName === 'A' && a === 'edit') e.preventDefault();
+  switch (a) {
+    case 'tab': UI.tab = el.dataset.tab; render(); window.scrollTo(0, 0); break;
+    case 'mclose': closeModal(); break;
+    case 'trip-new': editTrip(true); break;
+    case 'trip-edit': if (T()) editTrip(false); break;
+    case 'trip-dup': { if (!T()) break; const n = JSON.parse(JSON.stringify(T())); const map = {}; KEYS.forEach(k => n.c[k].forEach(it => { const o = it.id; it.id = uid(); map[o] = it.id; it._u = now(); }));
+      KEYS.forEach(k => n.c[k].forEach(it => { if (it.attrId && map[it.attrId]) it.attrId = map[it.attrId]; })); n.id = uid(); n.name += ' (copie)'; n.del = {}; n._m = n._u = now(); DB.trips.push(n); UI.tripId = n.id; persist(); renderShell(); render(); toast('Voyage dupliqué'); break; }
+    case 'theme': { const cur = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = cur; localStorage.setItem('parktrip_theme', cur); break; }
+    case 'print': window.print(); break;
+    case 'settings': openSettings(); break;
+    case 'reconnect': reconnectFile(); break;
+    case 'add': editItem(col, null, el.dataset.d ? {date: el.dataset.d} : {}); break;
+    case 'edit': closeModalIfPopup(); editItem(col, id); break;
+    case 'daymeta': editDayMeta(el.dataset.d); break;
+    case 'mapday': UI.mapDay = el.dataset.d; UI.tab = 'map'; render(); break;
+    case 'prog-toggle': touchItem('prog', id, {done: el.checked}); break;
+    case 'todo-toggle': touchItem('todo', id, {done: el.checked}); break;
+    case 'attr-status': { const a = C('attr').find(x => x.id === id); touchItem('attr', id, {status: ASTAT[(ASTAT.indexOf(a.status) + 1) % ASTAT.length]}); break; }
+    case 'attr-up': moveAttr(id, -1); break;
+    case 'attr-down': moveAttr(id, 1); break;
+    case 'attr-plan': { const x = C('attr').find(y => y.id === id); editItem('prog', null, {kind: 'attraction', title: x.name, park: x.park, attrId: x.id, date: allDates()[0] || ''}); break; }
+    case 'trans-budget': { const x = C('trans').find(y => y.id === id); upsert('budget', {id: uid(), label: `Transport : ${x.from || ''} → ${x.to || ''}`, cat: 'Transport', planned: x.price || '', actual: x.status === 'Payé' ? x.price : '', date: x.date || ''}); toast('Ligne ajoutée au budget'); break; }
+    case 'addmode': UI.addMode = !UI.addMode; render(); break;
+    case 'place-go': { const p = C('places').find(y => y.id === id); if (MAP && p) { MAP.flyTo([p.lat, p.lng], 15); MAP._mk[p.id]?.openPopup(); } break; }
+    case 'geo-add': { const r = UI.geo[+el.dataset.i]; editItem('places', null, {name: r.display_name.split(',')[0], address: r.display_name, lat: +(+r.lat).toFixed(6), lng: +(+r.lon).toFixed(6), day: UI.mapDay}); break; }
+    case 'media-up': $('#fileIn').click(); break;
+    case 'media-open': { const x = C('media').find(y => y.id === id); const src = x.data || (x.kind === 'photo' ? x.url : ''); if (src) lightbox(src, x.title); else if (x.url) window.open(x.url, '_blank', 'noopener'); else editItem('media', id); break; }
+    case 'pwd-set': setPassword(); break;
+    case 'pwd-off': removePassword(); break;
+    case 'lock': location.reload(); break;
+    case 'file-open': if (await connectFile(false)) { closeModal(); openSettings(); } break;
+    case 'file-new': if (await connectFile(true)) { closeModal(); openSettings(); } break;
+    case 'file-off': await disconnectFile(); closeModal(); openSettings(); break;
+    case 'export': download('parktrip-export.json', await pack()); break;
+    case 'export-trip': { const bak = DB; DB = {v: 1, trips: [T()], del: {}}; const txt = await pack(); DB = bak; download('parktrip-' + (T().name || 'voyage').replace(/\W+/g, '_') + '.json', txt); break; }
+    case 'import': $('#impIn').click(); break;
+    case 'demo': { const t = demoTrip(); DB.trips.push(t); UI.tripId = t.id; persist(); closeModal(); renderShell(); render(); break; }
+    case 'reset': if (confirm('Effacer TOUTES les données locales de ParkTrip dans ce navigateur ? (le fichier partagé n\'est pas touché)') ) { localStorage.removeItem(LS); await idbSet('fh', undefined); location.reload(); } break;
+  }
+  if (a.startsWith('add-')) editItem(a.slice(4), null);
+});
+function closeModalIfPopup() { /* les popups Leaflet restent ouvertes, rien à faire */ }
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'tripSel') { UI.tripId = t.value; render(); }
+  else if (t.id === 'ap') { UI.attrF.park = t.value; render(); } else if (t.id === 'at') { UI.attrF.type = t.value; render(); }
+  else if (t.id === 'as') { UI.attrF.status = t.value; render(); } else if (t.id === 'aso') { UI.attrSort = t.value; render(); }
+  else if (t.id === 'todoF') { UI.todoF = t.value; render(); } else if (t.id === 'mf') { UI.mediaF = t.value; render(); }
+  else if (t.id === 'mday') { UI.mapDay = t.value; render(); }
+  else if (t.id === 'fileIn') { importPhotos([...t.files]); t.value = ''; }
+  else if (t.id === 'impIn') { if (t.files[0]) importFile(t.files[0]); t.value = ''; }
+});
+let aqT;
+document.addEventListener('input', e => { if (e.target.id === 'aq') { UI.attrF.q = e.target.value; clearTimeout(aqT); aqT = setTimeout(() => { render(); const i = $('#aq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
+document.addEventListener('submit', e => {
+  if (e.target.id === 'quickTodo') { e.preventDefault(); const v = $('#qt').value.trim(); if (v) upsert('todo', {id: uid(), text: v, cat: 'Avant le départ', prio: '2', done: false}); }
+  if (e.target.id === 'geoForm') { e.preventDefault(); const q = $('#geoq').value.trim(); if (q) geocode(q); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const lb = $('.lb'); if (lb) lb.remove(); else if ($('#modalRoot').children.length) closeModal(); } });
+
+/* =====================  DÉMARRAGE / ACCÈS  ===================== */
+function gate(html) { $('#gate').classList.remove('hidden'); $('#gatebox').innerHTML = html; }
+async function startApp() {
+  $('#gate').classList.add('hidden'); $('#hdr').classList.remove('hidden'); $('#tabs').classList.remove('hidden');
+  ensureTrip(); renderShell(); render();
+  FH = await idbGet('fh') || null;
+  if (FH) {
+    try { FHok = (await FH.queryPermission({mode: 'readwrite'})) === 'granted'; } catch (e) { FHok = false; }
+    if (FHok) { try { if (await pullFile(true)) { ensureTrip(); renderShell(); render(); persist(); } } catch (e) {} startPoll(); }
+    setSync('ok');
+  }
+}
+function showLock(raw, err) {
+  gate(`<h2>🎢 ParkTrip</h2><p class="mut">Données protégées. Entrez le mot de passe.</p>
+  <form id="lockF"><input type="password" id="lockP" placeholder="Mot de passe" autofocus><div class="over small" style="margin-top:6px">${err ? esc(err) : ''}</div><button class="btn pri" type="submit">🔓 Déverrouiller</button></form>`);
+  $('#lockF').onsubmit = async ev => {
+    ev.preventDefault(); PWD = $('#lockP').value; keyCache = {}; const b = $('#lockF button'); b.textContent = 'Déchiffrement…';
+    try { DB = await unpack(raw); const e = JSON.parse(raw); SALT = e.salt; await startApp(); }
+    catch (er) { PWD = null; showLock(raw, 'Mot de passe incorrect.'); }
+  };
+  setTimeout(() => $('#lockP')?.focus(), 50);
+}
+function showWelcome() {
+  gate(`<h2>🎢 ParkTrip</h2><p class="mut">Planifiez vos mini-trips autour des parcs d'attractions : programme, budget, transports, carte, ToDo, attractions et photos.</p>
+  <label class="fld"><span>Mot de passe (optionnel, chiffre vos données)</span><input type="password" id="wPwd" placeholder="Laisser vide pour ne pas protéger"></label>
+  <button class="btn pri" id="wStart">Commencer (stockage local)</button>
+  <button class="btn" id="wOpen">📂 Ouvrir un fichier partagé existant</button>
+  <button class="btn" id="wImp">⬆️ Importer un export JSON</button><input type="file" id="wImpIn" accept=".json" class="hidden">
+  <p class="small mut" style="margin-top:12px">Astuce : sur un nouvel appareil, utilisez « Ouvrir un fichier partagé » pour retrouver les voyages du groupe.</p>`);
+  $('#wStart').onclick = async () => {
+    const p = $('#wPwd').value; if (p && p.length < 6) { toast('Mot de passe : 6 caractères minimum'); return; }
+    DB = newDB(); if (p) PWD = p; await flush(); await startApp(); if (!DB.trips.length) editTrip(true);
+  };
+  $('#wOpen').onclick = async () => { DB = newDB(); $('#gate').classList.add('hidden'); $('#hdr').classList.remove('hidden'); $('#tabs').classList.remove('hidden'); const ok = await connectFile(false); if (ok) { await startApp(); } else { $('#hdr').classList.add('hidden'); $('#tabs').classList.add('hidden'); showWelcome(); } };
+  $('#wImp').onclick = () => $('#wImpIn').click();
+  $('#wImpIn').onchange = async ev => { const f = ev.target.files[0]; if (!f) return; DB = newDB(); await importFile(f); if (DB.trips.length) { await flush(); await startApp(); } };
+}
+(function init() {
+  const th = localStorage.getItem('parktrip_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.documentElement.dataset.theme = th;
+  const raw = localStorage.getItem(LS);
+  if (!raw) { showWelcome(); return; }
+  try { const env = JSON.parse(raw); if (env.enc) { SALT = env.salt; showLock(raw); } else { DB = env.data; startApp(); } }
+  catch (e) { showWelcome(); }
+})();
+</script>
+</body></html>
