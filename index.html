@@ -129,6 +129,18 @@ body{background:#fff;color:#000}main{padding:0;max-width:none}
 .rp a{color:#4b32c8}
 @media print{.rp{border:0;padding:0;max-width:none;border-radius:0}.rp h2{break-after:avoid}.rp-t tr{break-inside:avoid}.rp-day{break-inside:avoid}}
 </style>
+<style id="css2">
+.dlogo{height:40px;max-width:110px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;border:1px solid var(--bd)}
+.daydesc{background:var(--ac-s);border-radius:10px;padding:8px 12px;margin:0 0 8px;white-space:pre-wrap}
+.gal{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.gt{position:relative;width:96px;height:72px;border-radius:8px;overflow:hidden;background:var(--ac-s);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:26px;border:1px solid var(--bd)}
+.gt img{width:100%;height:100%;object-fit:cover}
+.gt small{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gt .play{position:absolute;color:#fff;text-shadow:0 1px 4px #000;font-size:22px}
+.rp .dlogo{height:34px;vertical-align:middle;margin-right:8px}
+@media print{.daydesc{background:#f4f2ff}}
+@media(max-width:700px){.row{flex-wrap:wrap}.row .acts{max-width:none!important;flex-basis:100%;justify-content:flex-start!important}}
+</style>
 </head>
 <body>
 
@@ -149,9 +161,11 @@ body{background:#fff;color:#000}main{padding:0;max-width:none}
 </header>
 <nav class="tabs hidden" id="tabs"></nav>
 <main id="main"></main>
+<input type="file" id="gFile" accept="image/*" multiple class="hidden">
 <div id="toast"></div>
 <div id="modalRoot"></div>
 <script>
+
 
 /* =====================  UTILITAIRES  ===================== */
 const $ = (s, r = document) => r.querySelector(s);
@@ -168,7 +182,7 @@ let toastT;
 function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 
 /* =====================  MODÈLE  ===================== */
-const KEYS = ['prog', 'budget', 'trans', 'places', 'todo', 'attr', 'media', 'stay', 'eat'];
+const KEYS = ['prog', 'budget', 'trans', 'places', 'todo', 'attr', 'media', 'stay', 'eat', 'tick', 'park'];
 const KINDS = [['attraction','🎢 Attraction'],['parc','🎡 Entrée / parc'],['repas','🍽️ Repas'],['transport','🚆 Transport'],['hotel','🏨 Hébergement'],['show','🎭 Spectacle'],['pause','☕ Pause'],['autre','📌 Autre']];
 const KICON = Object.fromEntries(KINDS.map(([k, l]) => [k, l.split(' ')[0]]));
 const BCATS = ['Transport','Hébergement','Billets / Parcs','Restauration','Activités / Souvenirs','Autre'];
@@ -187,23 +201,30 @@ const SICON = Object.fromEntries(STYPES.map(([k, l]) => [k, l.split(' ')[0]]));
 const ETYPES = [['resto','🍽️ Restaurant'],['fast','🍔 Restauration rapide'],['inpark','🎡 Dans le parc'],['snack','🥨 Snack / boulangerie'],['pique','🧺 Pique-nique'],['autre','📍 Autre']];
 const EICON = Object.fromEntries(ETYPES.map(([k, l]) => [k, l.split(' ')[0]]));
 const RSTAT = ['Idée','À réserver','Réservé','Annulé'];
+const TKINDS = [['entree','🎟️ Entrée parc'],['forfait','🎫 Forfait multi-jours'],['photo','📸 Photopass / photos'],['casier','🔒 Casier'],['express','⚡ Coupe-file / Express'],['parking','🅿️ Parking'],['navette','🚌 Navette'],['assur','🛡️ Assurance'],['repas','🍽️ Repas / formule'],['autre','📌 Autre']];
+const TKICON = Object.fromEntries(TKINDS.map(([k, l]) => [k, l.split(' ')[0]]));
+const TKSTAT = ['Idée','À acheter','Acheté','Annulé'];
+const PERS = [['personne/jour','par personne et par jour'],['personne','par personne (séjour)'],['groupe/jour','pour le groupe, par jour'],['groupe','pour le groupe (séjour)']];
+const CURS = ['EUR','USD','GBP','CHF','CAD','AUD','NZD','JPY','CNY','KRW','HKD','SGD','THB','MXN','BRL','AED','TRY','SEK','NOK','DKK','PLN','CZK','HUF','RON','ZAR'];
 const TCATS = ['Réservations','Documents','Bagages','Avant le départ','Sur place','Autre'];
 
 function newTrip(o = {}) {
   return Object.assign({
     id: uid(), name: 'Nouveau mini-trip', start: '', end: '', cur: 'EUR', target: 0, people: '', parks: '', notes: '',
+    lcur: '', tz: '', htz: 'Europe/Brussels', fx: {}, fxDate: '', parkLogos: {},
     dayMeta: {}, c: Object.fromEntries(KEYS.map(k => [k, []])), del: {}, _m: now(), _u: now()
   }, o);
 }
 function newDB() { return {v: 1, trips: [], del: {}}; }
 
 let DB = null;
-const UI = {rep: {on: {summary: 1, prog: 1, stay: 1, eat: 1, trans: 1, budget: 1, attr: 1, places: 1, todo: 1, media: 1}, photos: true}, tab: 'overview', tripId: null, attrSort: 'rank', attrF: {q: '', park: '', type: '', status: ''}, mapDay: '', todoF: 'all', addMode: false, geo: [], mediaF: ''};
+const UI = {rep: {on: {summary: 1, prog: 1, stay: 1, eat: 1, trans: 1, budget: 1, attr: 1, places: 1, todo: 1, media: 1, tick: 1, park: 1}, photos: true}, pdata: {}, tab: 'overview', tripId: null, attrSort: 'rank', attrF: {q: '', park: '', type: '', status: ''}, mapDay: '', todoF: 'all', addMode: false, geo: [], mediaF: ''};
 const T = () => DB.trips.find(t => t.id === UI.tripId);
 const C = k => T().c[k];
 function migrate() {
   DB.trips.forEach(t => {
     t.c = t.c || {}; KEYS.forEach(k => { if (!Array.isArray(t.c[k])) t.c[k] = []; }); t.del = t.del || {}; t.dayMeta = t.dayMeta || {};
+    t.fx = t.fx || {}; t.parkLogos = t.parkLogos || {}; if (t.htz === undefined) t.htz = 'Europe/Brussels'; t.tz = t.tz || ''; t.lcur = t.lcur || '';
     t.c.budget.forEach(b => { if (b.unit === undefined) { b.unit = b.planned ?? ''; b.basis = b.basis || 'groupe'; b.qty = b.qty ?? 1; } });
   });
 }
@@ -214,7 +235,7 @@ function ensureTrip() {
 }
 function parksList() {
   const t = T(); const s = new Set((t.parks || '').split(',').map(x => x.trim()).filter(Boolean));
-  t.c.attr.forEach(a => a.park && s.add(a.park)); t.c.prog.forEach(a => a.park && s.add(a.park));
+  t.c.attr.forEach(a => a.park && s.add(a.park)); t.c.prog.forEach(a => a.park && s.add(a.park)); t.c.park.forEach(a => a.name && s.add(a.name));
   return [...s].sort();
 }
 function allDates() {
@@ -223,40 +244,141 @@ function allDates() {
     let d = new Date(t.start + 'T00:00:00Z'); const e = new Date(t.end + 'T00:00:00Z'); let n = 0;
     while (d <= e && n < 60) { s.add(d.toISOString().slice(0, 10)); d = new Date(d.getTime() + 864e5); n++; }
   } else if (t.start) s.add(t.start);
-  t.c.prog.forEach(p => p.date && s.add(p.date));
+  t.c.prog.forEach(p => p.date && s.add(pEff(p).date));
   return [...s].sort();
 }
 function dayIndex(d) { const t = T(); if (!t.start) return null; return Math.round((new Date(d + 'T00:00:00Z') - new Date(t.start + 'T00:00:00Z')) / 864e5) + 1; }
-const money = n => { try { return new Intl.NumberFormat('fr-BE', {style: 'currency', currency: T()?.cur || 'EUR'}).format(n || 0); } catch (e) { return (n || 0).toFixed(2); } };
+const baseCur = () => T()?.cur || 'EUR';
+const moneyIn = (n, c) => { c = c || baseCur(); try { return new Intl.NumberFormat('fr-BE', {style: 'currency', currency: c}).format(n || 0); } catch (e) { return (n || 0).toFixed(2) + ' ' + c; } };
+const money = n => moneyIn(n, baseCur());
 const peopleArr = () => (T().people || '').split(',').map(x => x.trim()).filter(Boolean);
+const nPeople = () => Math.max(1, peopleArr().length);
 
-/* ---- Budget prévisionnel ---- */
-const lineTotal = b => num(b.unit ?? b.planned) * ((b.qty === '' || b.qty == null) ? 1 : num(b.qty)) * (b.basis === 'personne' ? Math.max(1, peopleArr().length) : 1);
+/* ---- Devises : saisie dans n'importe quelle devise, consultation dans la devise du voyage ---- */
+const rate = c => (!c || c === baseCur()) ? 1 : (num(T().fx[c]) || 1);
+const hasRate = c => !c || c === baseCur() || num(T().fx[c]) > 0;
+const toBase = (v, c) => num(v) * rate(c);
+const curOf = it => it.cur || baseCur();
+/* montant affiché : devise d'origine + équivalent en devise du voyage si différente */
+const mc = (v, c) => (!c || c === baseCur()) ? money(v) : `${moneyIn(v, c)} <span class="mut small">(≈ ${hasRate(c) ? money(toBase(v, c)) : '? taux manquant'})</span>`;
+const mcT = (v, c) => (!c || c === baseCur()) ? money(v) : `${moneyIn(v, c)} (≈ ${hasRate(c) ? money(toBase(v, c)) : '?'})`;
+const usedCurs = () => { const t = T(), s = new Set(); if (t.lcur && t.lcur !== t.cur) s.add(t.lcur); [['budget'], ['trans'], ['stay'], ['eat'], ['tick']].forEach(([k]) => t.c[k].forEach(x => x.cur && x.cur !== t.cur && s.add(x.cur))); t.c.park.forEach(p => (p.prices || []).forEach(x => x.cur && x.cur !== t.cur && s.add(x.cur))); return [...s].sort(); };
+const missingRates = () => usedCurs().filter(c => !hasRate(c));
+async function jget(url, ms = 12000) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, {signal: ctl.signal}); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  catch (e) { throw new Error(e.name === 'AbortError' ? 'délai dépassé' : e.message === 'Failed to fetch' ? 'service inaccessible (hors ligne ou accès refusé par le navigateur)' : e.message); }
+  finally { clearTimeout(to); }
+}
+async function fetchRates(curs) {
+  const t = T(), base = baseCur(); curs = (curs || usedCurs()).filter(c => c !== base); if (!curs.length) return {};
+  let rates = {}, date = '';
+  try { const d = await jget(`https://api.frankfurter.dev/v1/latest?base=${base}&symbols=${curs.join(',')}`); rates = d.rates || {}; date = d.date || ''; }
+  catch (e1) {
+    const d = await jget(`https://api.frankfurter.dev/v2/rates?base=${base}&quotes=${curs.join(',')}`);
+    (Array.isArray(d) ? d : []).forEach(x => { rates[x.quote] = x.rate; date = x.date || date; });
+  }
+  const out = {}; curs.forEach(c => { if (rates[c] > 0) { out[c] = +(1 / rates[c]).toFixed(6); t.fx[c] = out[c]; } });
+  if (Object.keys(out).length) { t.fxDate = date || todayStr(); t._m = now(); persist(); }
+  return out;
+}
+async function ensureRates() { const m = missingRates(); if (!m.length) return; try { const r = await fetchRates(m); if (Object.keys(r).length) { toast('💱 Taux de change mis à jour : ' + Object.keys(r).join(', ')); render(); } else toast('Taux introuvable pour ' + m.join(', ') + ' : saisissez-le dans Budget > Taux de change', 4500); } catch (e) { toast('Taux de change non récupérés (' + e.message + ') : saisie manuelle possible dans Budget', 4500); } }
+
+/* ---- Fuseaux horaires : saisie dans le fuseau du lieu, consultation en heure locale du voyage ---- */
+const validTz = z => { try { new Intl.DateTimeFormat('en', {timeZone: z}); return true; } catch (e) { return false; } };
+const tzParts = (ts, tz) => { const f = new Intl.DateTimeFormat('en-US', {timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'}); return Object.fromEntries(f.formatToParts(new Date(ts)).map(x => [x.type, x.value])); };
+const tzOff = (ts, tz) => { const p = tzParts(ts, tz); return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - Math.floor(ts / 1000) * 1000; };
+function zonedToUTC(date, time, tz) { const [y, m, d] = date.split('-').map(Number), [h, mi] = (time || '00:00').split(':').map(Number); const g = Date.UTC(y, m - 1, d, h || 0, mi || 0); let u = g - tzOff(g, tz); u = g - tzOff(u, tz); return u; }
+function utcToZoned(ts, tz) { const p = tzParts(ts, tz); return {date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour.replace('24', '00')}:${p.minute}`}; }
+const tripTz = () => { const z = T()?.tz; return z && validTz(z) ? z : ''; };
+const zOf = z => (z && validTz(z)) ? z : tripTz();
+function convTz(date, time, from, to) { if (!date || !time || !from || !to || from === to) return {date, time}; try { return utcToZoned(zonedToUTC(date, time, from), to); } catch (e) { return {date, time}; } }
+/* date/heure effectives d'une activité, exprimées dans le fuseau du voyage */
+function pEff(p) {
+  const to = tripTz(), from = zOf(p.tz); if (!to || !from || from === to || !p.date) return {date: p.date || '', time: p.time || '', end: p.end || '', shifted: false};
+  const a = convTz(p.date, p.time || '00:00', from, to); const e = p.end ? convTz(p.date, p.end, from, to) : null;
+  return {date: a.date, time: p.time ? a.time : '', end: e ? e.time : '', shifted: true};
+}
+const tzCity = z => z ? z.split('/').pop().replace(/_/g, ' ') : '';
+function tzAbbr(tz, date) { try { const d = new Date((date || todayStr()) + 'T12:00:00Z'); return new Intl.DateTimeFormat('fr-BE', {timeZone: tz, timeZoneName: 'short'}).formatToParts(d).find(x => x.type === 'timeZoneName').value; } catch (e) { return ''; } }
+function tzDelta(a, b, date) { try { const ts = Date.UTC(...(date || todayStr()).split('-').map((x, i) => i === 1 ? x - 1 : +x), 12); return Math.round((tzOff(ts, b) - tzOff(ts, a)) / 36e5 * 10) / 10; } catch (e) { return 0; } }
+function durationTxt(tr) {
+  if (!tr.date || !tr.time || !tr.arr) return '';
+  const z1 = zOf(tr.tz), z2 = zOf(tr.atz) || z1; if (!z1) { return ''; }
+  try { const ms = zonedToUTC(tr.adate || tr.date, tr.arr, z2) - zonedToUTC(tr.date, tr.time, z1); if (ms <= 0) return '⚠️ arrivée avant le départ (vérifier date/fuseaux)'; const m = Math.round(ms / 6e4); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; } catch (e) { return ''; }
+}
+const TZLIST = ['Europe/Brussels','Europe/Paris','Europe/London','Europe/Berlin','Europe/Amsterdam','Europe/Madrid','Europe/Rome','Europe/Zurich','Europe/Lisbon','Atlantic/Reykjavik','America/New_York','America/Chicago','America/Denver','America/Los_Angeles','America/Toronto','America/Mexico_City','America/Sao_Paulo','Asia/Dubai','Asia/Tokyo','Asia/Seoul','Asia/Shanghai','Asia/Hong_Kong','Asia/Singapore','Australia/Sydney','Pacific/Auckland'];
+const tzDL = () => `<datalist id="dl-tz">${(Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : TZLIST).map(z => `<option value="${z}">`).join('')}</datalist>`;
+
+/* ---- Budget prévisionnel (montants saisis dans leur devise, totaux en devise du voyage) ---- */
+const lineRaw = b => num(b.unit ?? b.planned) * ((b.qty === '' || b.qty == null) ? 1 : num(b.qty)) * (b.basis === 'personne' ? nPeople() : 1);
+const lineTotal = b => toBase(lineRaw(b), b.cur);
 const budgetTotal = () => C('budget').reduce((s, b) => s + lineTotal(b), 0);
-const eatTotal = e => num(e.pricePP) * (num(e.ppl) || Math.max(1, peopleArr().length));
+const eatRaw = e => num(e.pricePP) * (num(e.ppl) || nPeople());
+const eatTotal = e => toBase(eatRaw(e), e.cur);
+const tickRaw = k => num(k.price) * ((k.qty === '' || k.qty == null) ? 1 : num(k.qty));
 const nightsOf = s => (s.checkin && s.checkout) ? Math.max(0, Math.round((new Date(s.checkout + 'T00:00:00Z') - new Date(s.checkin + 'T00:00:00Z')) / 864e5)) : 0;
 const LINK = {
   stay: ['Hébergement', s => num(s.price), s => 'Hébergement : ' + s.name, s => s.checkin],
-  eat: ['Restauration', eatTotal, e => 'Repas : ' + e.name, e => e.date],
-  trans: ['Transport', t => num(t.price), t => `Transport : ${t.from || ''} → ${t.to || ''}`, t => t.date]
+  eat: ['Restauration', eatRaw, e => 'Repas : ' + e.name, e => e.date],
+  trans: ['Transport', t => num(t.price), t => `Transport : ${t.from || ''} → ${t.to || ''}`, t => t.date],
+  tick: [k => k.kind === 'parking' ? 'Transport' : 'Billets / Parcs', tickRaw, k => 'Billet : ' + k.name + (k.park ? ' (' + k.park + ')' : ''), k => k.from]
 };
 function budgetFor(k, it, create) {
   const t = T(); let b = t.c.budget.find(x => x.src === it.id); if (!b && !create) return false;
   const [cat, amt, lab, dt] = LINK[k];
   if (!b) { b = {id: uid(), src: it.id}; t.c.budget.push(b); }
-  Object.assign(b, {label: lab(it), cat, date: dt(it) || '', unit: it.status === 'Annulé' ? 0 : amt(it), basis: 'groupe', qty: 1, _u: now()}); delete t.del[b.id]; return true;
+  Object.assign(b, {label: lab(it), cat: typeof cat === 'function' ? cat(it) : cat, date: dt(it) || '', unit: it.status === 'Annulé' ? 0 : amt(it), cur: it.cur || baseCur(), basis: 'groupe', qty: 1, _u: now()}); delete t.del[b.id]; return true;
 }
 const inBudget = id => C('budget').some(b => b.src === id);
 
+/* ---- Réservations -> ToDo ---- */
+const RES = {
+  stay: {need: 'À réserver', done: ['Réservé'], verb: 'Réserver'}, eat: {need: 'À réserver', done: ['Réservé'], verb: 'Réserver'},
+  trans: {need: 'À réserver', done: ['Réservé', 'Payé'], verb: 'Réserver'}, tick: {need: 'À acheter', done: ['Acheté'], verb: 'Acheter'}
+};
+const resLabel = (k, it) => RES[k].verb + ' : ' + (k === 'trans' ? `${TICON[it.mode] || ''} ${it.from || '?'} → ${it.to || '?'}` : k === 'stay' ? 'hébergement ' + it.name : k === 'eat' ? 'repas ' + it.name : it.name + (it.park ? ' (' + it.park + ')' : ''));
+const todoOf = id => C('todo').find(x => x.src === id);
+function todoFor(k, it, prev, force) {
+  const cfg = RES[k]; if (!cfg) return; const t = T(); let td = todoOf(it.id);
+  const isDone = cfg.done.includes(it.status) || it.status === 'Annulé';
+  if (!td) { if (force || (it.status === cfg.need && prev !== cfg.need)) { td = {id: uid(), src: it.id, text: resLabel(k, it), cat: 'Réservations', prio: '1', done: false, due: it.bookBy || '', _u: now()}; t.c.todo.push(td); delete t.del[td.id]; return 'created'; } return; }
+  td.text = resLabel(k, it); if (it.bookBy) td.due = it.bookBy;
+  if (isDone && !td.done) td.done = true; else if (!isDone && prev !== undefined && prev !== it.status && td.done) td.done = false;
+  td._u = now();
+}
+
+/* ---- Transport -> Programme (départ + arrivée si fuseau ou jour différent) ---- */
+const pIcon = p => { if (p.src) { const tr = C('trans').find(x => x.id === p.src); if (tr) return TICON[tr.mode] || KICON.transport; } return KICON[p.kind] || '📌'; };
+const progOfTrans = id => C('prog').filter(p => p.src === id);
+function progFromTrans(tr, create) {
+  const t = T(); const ex = progOfTrans(tr.id); if (!ex.length && !create) return false;
+  const z1 = zOf(tr.tz), z2 = zOf(tr.atz) || z1, ic = TICON[tr.mode] || '📌';
+  const split = tr.arr && ((z1 && z2 && z1 !== z2) || (tr.adate && tr.adate !== tr.date));
+  const want = split ? [
+    {role: 'dep', date: tr.date, time: tr.time || '', end: '', tz: tr.tz || '', title: `Départ : ${tr.from || '?'} → ${tr.to || '?'}`},
+    {role: 'arr', date: tr.adate || tr.date, time: tr.arr || '', end: '', tz: tr.atz || tr.tz || '', title: `Arrivée : ${tr.to || '?'}`}
+  ] : [{role: 'one', date: tr.date, time: tr.time || '', end: tr.arr || '', tz: tr.tz || '', title: `${tr.from || '?'} → ${tr.to || '?'}`}];
+  want.forEach(w => { let p = ex.find(x => x.role === w.role); if (!p) { p = {id: uid(), src: tr.id, role: w.role, kind: 'transport', done: false}; t.c.prog.push(p); }
+    Object.assign(p, w, {notes: [tr.ref ? 'Réf. ' + tr.ref : '', tr.notes || ''].filter(Boolean).join(' · '), _u: now()}); delete t.del[p.id]; });
+  ex.filter(x => !want.some(w => w.role === x.role)).forEach(x => { t.c.prog = t.c.prog.filter(y => y.id !== x.id); t.del[x.id] = now(); });
+  return true;
+}
+
 /* ---- CRUD ---- */
 function upsert(k, it) {
-  const arr = C(k); it._u = now(); const i = arr.findIndex(x => x.id === it.id);
+  const arr = C(k); it._u = now(); const i = arr.findIndex(x => x.id === it.id); const prev = i < 0 ? undefined : arr[i].status;
   if (i < 0) arr.push(it); else arr[i] = it;
-  delete T().del[it.id]; if (LINK[k]) budgetFor(k, it, false); persist(); render();
+  delete T().del[it.id];
+  if (LINK[k]) budgetFor(k, it, false);
+  if (RES[k]) { if (todoFor(k, it, prev) === 'created') toast('☑ Ajouté à la ToDo : ' + resLabel(k, it), 3200); }
+  if (k === 'trans') progFromTrans(it, false);
+  persist(); render();
+  if ((it.cur && it.cur !== baseCur() && !hasRate(it.cur)) || (k === 'budget' && it.cur && !hasRate(it.cur))) ensureRates();
 }
 function removeItem(k, id) {
   const t = T(); t.c[k] = t.c[k].filter(x => x.id !== id); t.del[id] = now();
-  if (LINK[k]) { t.c.budget.filter(b => b.src === id).forEach(b => t.del[b.id] = now()); t.c.budget = t.c.budget.filter(b => b.src !== id); }
+  KEYS.forEach(kk => { const gone = t.c[kk].filter(x => x.src === id); gone.forEach(x => t.del[x.id] = now()); t.c[kk] = t.c[kk].filter(x => x.src !== id); });
   persist(); render();
 }
 function touchItem(k, id, patch) {
@@ -419,18 +541,19 @@ const COL = {
     {k: 'date', l: 'Date', t: 'date'}, {k: 'time', l: 'Début', t: 'time'}, {k: 'end', l: 'Fin', t: 'time'},
     {k: 'kind', l: 'Type', t: 'select', o: KINDS}, {k: 'title', l: 'Titre', t: 'text', req: 1, w: 2},
     {k: 'park', l: 'Parc / lieu', t: 'text', list: 'dl-parks'}, {k: 'attrId', l: 'Attraction liée', t: 'attr'},
-    {k: 'stayId', l: 'Hébergement / repas lié', t: 'stay', w: 2},
+    {k: 'stayId', l: 'Hébergement / repas lié', t: 'stay'}, {k: 'tz', l: 'Fuseau des heures saisies (vide = fuseau du voyage)', t: 'tz'},
     {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
-  budget: {label: 'Ligne de budget', def: () => ({cat: 'Billets / Parcs', basis: 'groupe', qty: 1}), fields: [
+  budget: {label: 'Ligne de budget', def: () => ({cat: 'Billets / Parcs', basis: 'groupe', qty: 1, cur: baseCur()}), fields: [
     {k: 'label', l: 'Libellé', t: 'text', req: 1, w: 2}, {k: 'cat', l: 'Catégorie', t: 'select', o: BCATS}, {k: 'date', l: 'Date', t: 'date'},
     {k: 'basis', l: 'Base de calcul', t: 'select', o: [['groupe', 'Montant pour tout le groupe'], ['personne', 'Montant par personne']]},
-    {k: 'unit', l: 'Montant estimé', t: 'number', num: 1}, {k: 'qty', l: 'Quantité (jours, nuits, trajets…)', t: 'number', num: 1},
+    {k: 'unit', l: 'Montant estimé', t: 'number', num: 1}, {k: 'cur', l: 'Devise du montant', t: 'cur'}, {k: 'qty', l: 'Quantité (jours, nuits, trajets…)', t: 'number', num: 1},
     {k: 'notes', l: 'Notes / source de l\'estimation', t: 'text', w: 2}]},
-  trans: {label: 'Transport', def: () => ({mode: 'voiture', status: 'À réserver'}), fields: [
+  trans: {label: 'Transport', def: () => ({mode: 'voiture', status: 'À réserver', cur: baseCur()}), fields: [
     {k: 'mode', l: 'Mode', t: 'select', o: TMODES}, {k: 'status', l: 'Statut', t: 'select', o: TSTAT},
     {k: 'from', l: 'Départ', t: 'text'}, {k: 'to', l: 'Arrivée', t: 'text'},
-    {k: 'date', l: 'Date', t: 'date'}, {k: 'time', l: 'Heure de départ', t: 'time'}, {k: 'arr', l: 'Heure d\'arrivée', t: 'time'},
-    {k: 'price', l: 'Prix estimé (total groupe)', t: 'number', num: 1}, {k: 'ref', l: 'Référence / n° de réservation', t: 'text'}, {k: 'link', l: 'Lien (billet, horaires…)', t: 'url'},
+    {k: 'date', l: 'Date de départ', t: 'date'}, {k: 'time', l: 'Heure de départ (heure locale du départ)', t: 'time'}, {k: 'tz', l: 'Fuseau du lieu de départ', t: 'tz', ph: 'vide = fuseau du voyage'},
+    {k: 'adate', l: 'Date d\'arrivée (si différente)', t: 'date'}, {k: 'arr', l: 'Heure d\'arrivée (heure locale d\'arrivée)', t: 'time'}, {k: 'atz', l: 'Fuseau du lieu d\'arrivée', t: 'tz', ph: 'vide = fuseau du départ'},
+    {k: 'price', l: 'Prix estimé (total groupe)', t: 'number', num: 1}, {k: 'cur', l: 'Devise du prix', t: 'cur'}, {k: 'bookBy', l: 'À réserver avant le', t: 'date'}, {k: 'ref', l: 'Référence / n° de réservation', t: 'text'}, {k: 'link', l: 'Lien (billet, horaires…)', t: 'url'},
     {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
   places: {label: 'Lieu', def: () => ({type: 'autre'}), fields: [
     {k: 'name', l: 'Nom', t: 'text', req: 1, w: 2}, {k: 'type', l: 'Type', t: 'select', o: PTYPES}, {k: 'day', l: 'Jour', t: 'date'},
@@ -449,32 +572,46 @@ const COL = {
     {k: 'inv', l: 'Inversions', t: 'number', num: 1}, {k: 'minH', l: 'Taille min. (cm)', t: 'number', num: 1},
     {k: 'wait', l: 'Attente estimée (min)', t: 'number', num: 1}, {k: 'url', l: 'Lien (fiche, RCDB, vidéo…)', t: 'url'},
     {k: 'notes', l: 'Description / notes', t: 'textarea', w: 2}]},
-  stay: {label: 'Hébergement', def: () => ({type: 'hotel', status: 'Idée', breakfast: ''}), fields: [
+  stay: {label: 'Hébergement', def: () => ({type: 'hotel', status: 'Idée', breakfast: '', cur: baseCur()}), fields: [
     {k: 'name', l: 'Nom', t: 'text', req: 1, w: 2}, {k: 'type', l: 'Type', t: 'select', o: STYPES}, {k: 'status', l: 'Statut', t: 'select', o: RSTAT},
     {k: 'checkin', l: 'Arrivée (date)', t: 'date'}, {k: 'checkout', l: 'Départ (date)', t: 'date'},
     {k: 'checkinTime', l: 'Heure d\'arrivée', t: 'time'}, {k: 'checkoutTime', l: 'Heure de départ', t: 'time'},
-    {k: 'price', l: 'Prix estimé du séjour (total groupe)', t: 'number', num: 1}, {k: 'breakfast', l: 'Petit-déjeuner', t: 'select', o: [['', '—'], ['Inclus', 'Inclus'], ['En option', 'En option'], ['Non', 'Non']]},
+    {k: 'price', l: 'Prix estimé du séjour (total groupe)', t: 'number', num: 1}, {k: 'cur', l: 'Devise du prix', t: 'cur'}, {k: 'bookBy', l: 'À réserver avant le', t: 'date'}, {k: 'breakfast', l: 'Petit-déjeuner', t: 'select', o: [['', '—'], ['Inclus', 'Inclus'], ['En option', 'En option'], ['Non', 'Non']]},
     {k: 'park', l: 'Parc le plus proche', t: 'text', list: 'dl-parks'}, {k: 'dist', l: 'Distance / temps vers le parc', t: 'text'},
     {k: 'address', l: 'Adresse', t: 'text', w: 2}, {k: 'lat', l: 'Latitude', t: 'number', num: 1}, {k: 'lng', l: 'Longitude', t: 'number', num: 1}, {k: '_geo', t: 'geo'},
     {k: 'ref', l: 'N° de réservation', t: 'text'}, {k: 'link', l: 'Lien (site, réservation)', t: 'url'},
     {k: 'cancel', l: 'Conditions d\'annulation', t: 'text', w: 2}, {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
-  eat: {label: 'Restauration', def: () => ({type: 'resto', status: 'Idée'}), fields: [
+  eat: {label: 'Restauration', def: () => ({type: 'resto', status: 'Idée', cur: T().lcur || baseCur()}), fields: [
     {k: 'name', l: 'Nom', t: 'text', req: 1, w: 2}, {k: 'type', l: 'Type', t: 'select', o: ETYPES}, {k: 'status', l: 'Statut', t: 'select', o: RSTAT},
     {k: 'date', l: 'Date', t: 'date'}, {k: 'time', l: 'Heure', t: 'time'},
-    {k: 'pricePP', l: 'Prix estimé par personne', t: 'number', num: 1}, {k: 'ppl', l: 'Nombre de personnes (vide = tous)', t: 'number', num: 1},
+    {k: 'pricePP', l: 'Prix estimé par personne', t: 'number', num: 1}, {k: 'cur', l: 'Devise du prix', t: 'cur'}, {k: 'bookBy', l: 'À réserver avant le', t: 'date'}, {k: 'ppl', l: 'Nombre de personnes (vide = tous)', t: 'number', num: 1},
     {k: 'park', l: 'Parc / lieu', t: 'text', list: 'dl-parks'}, {k: 'cuisine', l: 'Cuisine / spécialité', t: 'text'},
     {k: 'address', l: 'Adresse', t: 'text', w: 2}, {k: 'lat', l: 'Latitude', t: 'number', num: 1}, {k: 'lng', l: 'Longitude', t: 'number', num: 1}, {k: '_geo', t: 'geo'},
     {k: 'ref', l: 'N° de réservation', t: 'text'}, {k: 'link', l: 'Lien (menu, réservation)', t: 'url'},
     {k: 'notes', l: 'Notes (allergies, horaires…)', t: 'textarea', w: 2}]},
+  tick: {label: 'Billet / forfait', def: () => ({kind: 'entree', status: 'Idée', qty: nPeople(), cur: T().lcur || baseCur()}), fields: [
+    {k: 'name', l: 'Nom (ex. Billet 2 jours, Photopass+, casier…)', t: 'text', req: 1, w: 2}, {k: 'kind', l: 'Type', t: 'select', o: TKINDS}, {k: 'park', l: 'Parc', t: 'text', list: 'dl-parks'},
+    {k: 'status', l: 'Statut', t: 'select', o: TKSTAT}, {k: 'bookBy', l: 'À acheter avant le', t: 'date'},
+    {k: 'from', l: 'Valable à partir du', t: 'date'}, {k: 'to', l: 'Jusqu\'au (vide = 1 jour)', t: 'date'},
+    {k: 'qty', l: 'Quantité (nombre de billets)', t: 'number', num: 1}, {k: 'price', l: 'Prix unitaire estimé', t: 'number', num: 1}, {k: 'cur', l: 'Devise du prix', t: 'cur'},
+    {k: 'ref', l: 'N° de commande / référence', t: 'text'}, {k: 'link', l: 'Lien (achat, e-billet)', t: 'url', w: 2},
+    {k: 'notes', l: 'Conditions / notes (échange, remboursement, heure d\'entrée…)', t: 'textarea', w: 2}]},
+  park: {label: 'Parc', def: () => ({prices: []}), fields: [
+    {k: 'name', l: 'Nom du parc', t: 'text', req: 1, w: 2}, {k: 'country', l: 'Pays / ville', t: 'text'}, {k: 'tz', l: 'Fuseau horaire du parc', t: 'tz', ph: 'ex. Europe/Brussels'},
+    {k: 'lat', l: 'Latitude', t: 'number', num: 1}, {k: 'lng', l: 'Longitude', t: 'number', num: 1}, {k: '_geo', t: 'geo'},
+    {k: 'url', l: 'Site officiel (billets, horaires)', t: 'url', w: 2}, {k: 'tpId', l: 'Identifiant ThemeParks.wiki (rempli par la recherche)', t: 'text'}, {k: 'qtId', l: 'Identifiant Queue-Times (rempli par la recherche)', t: 'text'},
+    {k: 'desc', l: 'Description', t: 'textarea', w: 2}, {k: 'notes', l: 'Notes personnelles', t: 'textarea', w: 2}]},
   media: {label: 'Photo / document', def: () => ({kind: 'lien'}), fields: [
-    {k: 'title', l: 'Titre', t: 'text', req: 1, w: 2}, {k: 'kind', l: 'Type', t: 'select', o: [['photo', '🖼️ Photo'], ['billet', '🎫 Billet'], ['resa', '📑 Réservation'], ['doc', '📄 Document'], ['lien', '🔗 Lien']]},
+    {k: 'title', l: 'Titre', t: 'text', req: 1, w: 2}, {k: 'kind', l: 'Type', t: 'select', o: [['photo', '🖼️ Photo'], ['video', '🎬 Vidéo'], ['billet', '🎫 Billet'], ['resa', '📑 Réservation'], ['doc', '📄 Document'], ['lien', '🔗 Lien']]},
     {k: 'date', l: 'Date', t: 'date'}, {k: 'url', l: 'Lien (Drive, OneDrive, SharePoint, URL d\'image…)', t: 'url', w: 2},
     {k: 'attrId', l: 'Attraction liée', t: 'attr'}, {k: 'notes', l: 'Notes', t: 'textarea'}]},
 };
 function fieldHTML(f, v) {
   if (f.t === 'geo') return `<div class="fld w2"><button type="button" class="btn sm" data-act="geo-fill">📍 Trouver les coordonnées depuis l'adresse (ou le nom)</button></div>`;
   const id = 'f_' + f.k, val = v ?? ''; let inp;
-  if (f.t === 'textarea') inp = `<textarea id="${id}" name="${f.k}" rows="3">${esc(val)}</textarea>`;
+  if (f.t === 'cur') { const cur = val || (f.blank ? '' : (T() ? baseCur() : 'EUR')); inp = `<select id="${id}" name="${f.k}">${f.blank ? '<option value="">—</option>' : ''}${[...new Set([...CURS, cur].filter(Boolean))].map(c => `<option${c === cur ? ' selected' : ''}>${c}</option>`).join('')}</select>`; }
+  else if (f.t === 'tz') inp = `<input id="${id}" name="${f.k}" type="text" value="${esc(val)}" list="dl-tz" placeholder="${esc(f.ph || 'ex. America/New_York')}">`;
+  else if (f.t === 'textarea') inp = `<textarea id="${id}" name="${f.k}" rows="3">${esc(val)}</textarea>`;
   else if (f.t === 'select' || f.t === 'attr' || f.t === 'stay') {
     const opts = f.t === 'attr' ? [['', '—'], ...C('attr').map(a => [a.id, a.name])] : f.t === 'stay' ? [['', '—'], ...C('stay').map(a => [a.id, '🏨 ' + a.name]), ...C('eat').map(a => [a.id, '🍽️ ' + a.name])] : f.o.map(o => Array.isArray(o) ? o : [o, o]);
     inp = `<select id="${id}" name="${f.k}">${opts.map(([a, b]) => `<option value="${esc(a)}"${String(a) === String(val) ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
@@ -497,32 +634,33 @@ function editItem(k, id, defaults = {}) {
   const it = ex ? {...ex} : {id: uid(), ...cfg.def(), ...defaults};
   openModal({
     title: (ex ? 'Modifier — ' : 'Ajouter — ') + cfg.label, wide: true,
-    html: parkDL() + `<div class="fgrid">${cfg.fields.map(f => fieldHTML(f, it[f.k])).join('')}</div>`,
-    onSubmit: f => { const n = readForm(f, cfg.fields, it); upsert(k, n); },
+    html: parkDL() + tzDL() + `<div class="fgrid">${cfg.fields.map(f => fieldHTML(f, it[f.k])).join('')}</div>`,
+    onSubmit: f => { const n = readForm(f, cfg.fields, it); const bad = cfg.fields.find(x => x.t === 'tz' && n[x.k] && !validTz(n[x.k])); if (bad) { toast('Fuseau horaire inconnu : « ' + n[bad.k] + ' » (format : Continent/Ville)', 4000); return false; } upsert(k, n); },
     onDelete: ex ? () => removeItem(k, ex.id) : null
   });
 }
 const TFIELDS = [
   {k: 'name', l: 'Nom du voyage', t: 'text', req: 1, w: 2}, {k: 'start', l: 'Début', t: 'date'}, {k: 'end', l: 'Fin', t: 'date'},
-  {k: 'cur', l: 'Devise', t: 'select', o: [['EUR', 'EUR €'], ['USD', 'USD $'], ['GBP', 'GBP £'], ['CHF', 'CHF']]}, {k: 'target', l: 'Budget cible (total)', t: 'number', num: 1},
+  {k: 'cur', l: 'Devise de consultation (budget, totaux)', t: 'cur'}, {k: 'lcur', l: 'Devise locale sur place (optionnelle)', t: 'cur', blank: 1}, {k: 'target', l: 'Budget cible (dans la devise de consultation)', t: 'number', num: 1},
+  {k: 'htz', l: 'Fuseau de départ (domicile)', t: 'tz'}, {k: 'tz', l: 'Fuseau sur place (heure de consultation)', t: 'tz', ph: 'ex. America/New_York'},
   {k: 'people', l: 'Participants (séparés par des virgules)', t: 'text', w: 2}, {k: 'parks', l: 'Parcs visés (séparés par des virgules)', t: 'text', w: 2},
   {k: 'notes', l: 'Notes générales', t: 'textarea', w: 2}];
 function editTrip(isNew) {
   const ex = isNew ? newTrip({name: ''}) : T();
   openModal({title: isNew ? 'Nouveau voyage' : 'Modifier le voyage', wide: true,
-    html: `<div class="fgrid">${TFIELDS.map(f => fieldHTML(f, ex[f.k])).join('')}</div>`,
+    html: tzDL() + `<div class="fgrid">${TFIELDS.map(f => fieldHTML(f, ex[f.k])).join('')}</div><div class="small mut" style="margin-top:8px">Les heures du programme s'affichent dans le fuseau « sur place ». Les montants sont saisis dans leur devise et affichés dans la devise de consultation (taux : onglet Budget).</div>`,
     onSubmit: f => {
-      const n = readForm(f, TFIELDS, ex); n._m = now(); n._u = now();
+      const n = readForm(f, TFIELDS, ex); const bad = TFIELDS.find(x => x.t === 'tz' && n[x.k] && !validTz(n[x.k])); if (bad) { toast('Fuseau horaire inconnu : « ' + n[bad.k] + ' »', 4000); return false; } n._m = now(); n._u = now();
       if (isNew) { DB.trips.push(n); UI.tripId = n.id; delete DB.del[n.id]; }
       else { const i = DB.trips.findIndex(t => t.id === n.id); DB.trips[i] = n; }
-      persist(); renderShell(); render();
+      persist(); renderShell(); render(); if (missingRates().length) ensureRates();
     },
     onDelete: isNew ? null : () => { const t = T(); DB.trips = DB.trips.filter(x => x.id !== t.id); DB.del[t.id] = now(); persist(); ensureTrip(); renderShell(); render(); }
   });
 }
 
 /* =====================  VUES  ===================== */
-const TABS = [['overview', '🏠 Vue d\'ensemble'], ['prog', '📅 Programme'], ['stay', '🏨 Hébergement & repas'], ['trans', '🚆 Transports'], ['budget', '💶 Budget'], ['map', '🗺️ Carte'], ['attr', '🎢 Attractions'], ['todo', '✅ ToDo'], ['media', '📷 Photos & docs'], ['report', '📄 Rapport & export']];
+const TABS = [['overview', '🏠 Vue d\'ensemble'], ['prog', '📅 Programme'], ['stay', '🏨 Hébergement & repas'], ['trans', '🚆 Transports'], ['tick', '🎫 Billets & forfaits'], ['budget', '💶 Budget'], ['park', '🏰 Parcs'], ['map', '🗺️ Carte'], ['attr', '🎢 Attractions'], ['todo', '✅ ToDo'], ['media', '📷 Photos & docs'], ['report', '📄 Rapport & export']];
 let MAP = null;
 const emptyBox = (msg, act, label) => `<div class="empty">${msg}${act ? `<br><br><button class="btn pri" data-act="${act}">${label}</button>` : ''}</div>`;
 const stars = n => n ? `<span class="stars">${'★'.repeat(Math.round(n))}${'☆'.repeat(5 - Math.round(n))}</span>` : '';
@@ -539,7 +677,7 @@ function render() {
   const m = $('#main');
   if (!T()) { m.innerHTML = emptyBox('Aucun voyage pour le moment.<br>Créez votre premier mini-trip !', 'trip-new', '➕ Créer un voyage'); return; }
   localStorage.setItem('parktrip_last', UI.tripId);
-  ({overview: vOverview, prog: vProg, stay: vStay, budget: vBudget, trans: vTrans, map: vMap, todo: vTodo, attr: vAttr, media: vMedia, report: vReport})[UI.tab](m);
+  ({overview: vOverview, prog: vProg, stay: vStay, tick: vTick, park: vPark, budget: vBudget, trans: vTrans, map: vMap, todo: vTodo, attr: vAttr, media: vMedia, report: vReport})[UI.tab](m);
 }
 
 /* ---------- Vue d'ensemble ---------- */
@@ -553,26 +691,30 @@ function vOverview(m) {
     if (d > 0) { cd = 'J-' + d; cdl = 'avant le départ'; } else if (t.end && td <= t.end) { cd = 'En cours'; cdl = 'profitez-en !'; } else { cd = 'Terminé'; cdl = 'souvenirs…'; }
   }
   const nbDays = t.start && t.end ? allDates().filter(d => d >= t.start && d <= t.end).length : 0;
-  const upcoming = c.prog.filter(p => !p.done && (p.date || '') >= (td > (t.start || '') ? td : (t.start || ''))).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))).slice(0, 6);
+  const fromD = td > (t.start || '') ? td : (t.start || ''); const upcoming = c.prog.filter(p => !p.done).map(p => ({p, e: pEff(p)})).filter(x => (x.e.date || '') >= fromD).sort((a, b) => (a.e.date + (a.e.time || '')).localeCompare(b.e.date + (b.e.time || ''))).slice(0, 6).map(x => x.p);
   const todos = c.todo.filter(x => !x.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.prio - b.prio).slice(0, 5);
   const musts = c.attr.filter(a => a.status === 'À faire' && a.prio === 'must').sort((a, b) => (a.rank || 999) - (b.rank || 999)).slice(0, 6);
   const budgetPct = t.target ? Math.min(100, Math.round(planned / t.target * 100)) : 0;
   m.innerHTML = `
   <div class="card hero" style="margin-bottom:12px"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
     <div class="grow"><h2>${esc(t.name)}</h2><div class="mut">${t.start ? fmtDate(t.start, {day: 'numeric', month: 'long', year: 'numeric'}) : 'Dates à définir'}${t.end ? ' → ' + fmtDate(t.end, {day: 'numeric', month: 'long', year: 'numeric'}) : ''}${nbDays ? ` · ${nbDays} jour${nbDays > 1 ? 's' : ''}` : ''}${peopleArr().length ? ` · ${peopleArr().length} participant${peopleArr().length > 1 ? 's' : ''}` : ''}</div>
+    ${tripTz() ? `<div style="margin-top:4px" class="small">🕒 Heure locale : ${esc(tzCity(tripTz()))}${t.htz && validTz(t.htz) && t.htz !== tripTz() ? ` (${tzDelta(t.htz, tripTz(), t.start || todayStr()) > 0 ? '+' : '−'}${Math.abs(tzDelta(t.htz, tripTz(), t.start || todayStr()))} h vs ${esc(tzCity(t.htz))})` : ''}${t.lcur && t.lcur !== t.cur ? ` · 💱 ${esc(t.lcur)} sur place` : ''}</div>` : ''}
     ${t.parks ? `<div style="margin-top:6px">🎢 ${esc(t.parks)}</div>` : ''}${t.notes ? `<div class="small" style="margin-top:6px;opacity:.9;white-space:pre-wrap">${esc(t.notes)}</div>` : ''}</div>
     ${cd ? `<div style="text-align:right"><div class="cd">${cd}</div><div class="mut">${cdl}</div></div>` : ''}</div></div>
+  ${missingRates().length ? `<div class="card" style="margin-bottom:12px;border-color:var(--warn)">⚠️ Taux de change manquant pour <b>${missingRates().join(', ')}</b> : les montants concernés sont comptés 1 pour 1. <button class="btn sm" data-act="fx-refresh">🔄 Actualiser</button></div>` : ''}
   <div class="grid g4" style="margin-bottom:12px">
     <div class="card tile" data-act="tab" data-tab="prog"><div class="l">Programme</div><div class="v">${c.prog.length}</div><div class="small mut">activités planifiées</div></div>
     <div class="card tile" data-act="tab" data-tab="budget"><div class="l">Budget prévisionnel ${t.target ? '(cible ' + money(t.target) + ')' : ''}</div><div class="v">${money(planned)}</div><div class="small ${t.target && planned > t.target ? 'over' : 'mut'}">${nPpl ? money(planned / nPpl) + ' / pers.' : 'estimation'}</div>${t.target ? `<div class="bar b2" style="margin-top:6px"><i style="width:${budgetPct}%"></i></div>` : ''}</div>
     <div class="card tile" data-act="tab" data-tab="stay"><div class="l">Hébergement & repas</div><div class="v">${c.stay.length} / ${c.eat.length}</div><div class="small mut">${c.stay.filter(x => x.status === 'Réservé').length} héberg. réservé(s)</div></div>
     <div class="card tile" data-act="tab" data-tab="trans"><div class="l">Transports</div><div class="v">${c.trans.length}</div><div class="small mut">${c.trans.filter(x => x.status === 'À réserver').length} à réserver</div></div>
+    <div class="card tile" data-act="tab" data-tab="tick"><div class="l">Billets & forfaits</div><div class="v">${c.tick.length}</div><div class="small mut">${c.tick.filter(x => x.status === 'À acheter').length} à acheter · ${c.tick.filter(x => x.status === 'Acheté').length} achetés</div></div>
+    <div class="card tile" data-act="tab" data-tab="park"><div class="l">Parcs</div><div class="v">${c.park.length}</div><div class="small mut">fiches & données en ligne</div></div>
     <div class="card tile" data-act="tab" data-tab="todo"><div class="l">ToDo</div><div class="v">${todoDone}/${c.todo.length}</div><div class="bar" style="margin-top:8px"><i style="width:${c.todo.length ? todoDone / c.todo.length * 100 : 0}%"></i></div></div>
     <div class="card tile" data-act="tab" data-tab="attr"><div class="l">Attractions</div><div class="v">${aDone}/${aAll}</div><div class="bar" style="margin-top:8px"><i style="width:${aAll ? aDone / aAll * 100 : 0}%"></i></div></div>
     <div class="card tile" data-act="tab" data-tab="map"><div class="l">Carte</div><div class="v">${c.places.length}</div><div class="small mut">lieux repérés</div></div>
   </div>
   <div class="grid g2">
-    <div class="card"><h3>⏭️ Prochaines étapes</h3>${upcoming.length ? upcoming.map(p => `<div class="row"><div class="tm">${p.date ? fmtDate(p.date, {day: 'numeric', month: 'short'}) : ''}<br>${esc(p.time || '')}</div><div class="ic">${KICON[p.kind] || '📌'}</div><div class="grow"><div class="tt">${esc(p.title)}</div><div class="small mut">${esc(p.park || '')}</div></div></div>`).join('') : '<div class="mut">Rien de planifié.</div>'}</div>
+    <div class="card"><h3>⏭️ Prochaines étapes</h3>${upcoming.length ? upcoming.map(p => { const e = pEff(p); return `<div class="row"><div class="tm">${e.date ? fmtDate(e.date, {day: 'numeric', month: 'short'}) : ''}<br>${esc(e.time || '')}</div><div class="ic">${pIcon(p)}</div><div class="grow"><div class="tt">${esc(p.title)}</div><div class="small mut">${esc(p.park || '')}</div></div></div>`; }).join('') : '<div class="mut">Rien de planifié.</div>'}</div>
     <div class="card"><h3>✅ À faire en priorité</h3>${todos.length ? todos.map(x => `<div class="row"><input type="checkbox" data-act="todo-toggle" data-id="${x.id}"><div class="grow"><div class="tt">${esc(x.text)}</div><div class="small mut">${esc(x.cat || '')}${x.due ? ' · ' + fmtDate(x.due) : ''}</div></div></div>`).join('') : '<div class="mut">Tout est fait 🎉</div>'}</div>
     <div class="card"><h3>⭐ Incontournables restantes</h3>${musts.length ? musts.map(a => `<div class="row"><div class="ic">${AICON[a.type] || '⭐'}</div><div class="grow"><div class="tt">${esc(a.name)}</div><div class="small mut">${esc(a.park || '')} · ${'🔥'.repeat(a.thrill || 1)}</div></div></div>`).join('') : '<div class="mut">Aucune attraction marquée « Incontournable ».</div>'}</div>
   </div>
@@ -580,42 +722,77 @@ function vOverview(m) {
 }
 
 /* ---------- Programme ---------- */
+const dayLogo = d => { const t = T(), mt = t.dayMeta[d] || {}; if (mt.logo) return mt.logo; const p = mt.park && C('park').find(x => x.name === mt.park); return (p && p.logo) || ''; };
+function tzBanner() {
+  const t = T(), z = tripTz(), h = t.htz && validTz(t.htz) ? t.htz : ''; if (!z) return '<div class="small mut" style="margin-bottom:10px">🕒 Heures telles que saisies. Définissez le fuseau « sur place » (✏️ en haut) pour convertir automatiquement les heures saisies dans un autre fuseau (ex. vol au départ de Bruxelles).</div>';
+  const dl = h && h !== z ? tzDelta(h, z, t.start || todayStr()) : 0;
+  return `<div class="small mut" style="margin-bottom:10px">🕒 Heures affichées en <b>heure locale de ${esc(tzCity(z))}</b>${dl ? ` (${dl > 0 ? '+' : '−'}${Math.abs(dl)} h par rapport à ${esc(tzCity(h))})` : ''}. Une activité saisie dans un autre fuseau est convertie automatiquement.</div>`;
+}
 function vProg(m) {
   const t = T(), dates = allDates(); const items = C('prog');
   const nodate = items.filter(p => !p.date);
+  const effSort = (a, b) => ((a.e.time || '99:99')).localeCompare(b.e.time || '99:99');
   const dayHTML = d => {
-    const list = items.filter(p => p.date === d).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
-    const meta = t.dayMeta[d] || {}; const idx = dayIndex(d);
+    const list = items.filter(p => p.date).map(p => ({p, e: pEff(p)})).filter(x => x.e.date === d).sort(effSort);
+    const meta = t.dayMeta[d] || {}; const idx = dayIndex(d); const logo = dayLogo(d);
     const nPl = C('places').filter(p => p.day === d).length;
     const night = C('stay').filter(s => s.status !== 'Annulé' && s.checkin && s.checkin <= d && d < (s.checkout || s.checkin));
-    return `<div class="card day"><div class="dayh">${idx && idx > 0 ? `<span class="dayn">Jour ${idx}</span>` : ''}<h3 style="margin:0">${fmtDate(d, {weekday: 'long', day: 'numeric', month: 'long'})}</h3>
-      ${meta.title ? `<span class="chip">${esc(meta.title)}</span>` : ''}${meta.weather ? `<span class="chip n">${esc(meta.weather)}</span>` : ''}${night.map(s => `<span class="chip g">🌙 Nuit : ${esc(s.name)}</span>`).join('')}<span class="sp"></span>
+    return `<div class="card day"><div class="dayh">${logo ? `<img class="dlogo" src="${esc(logo)}" alt="">` : ''}${idx && idx > 0 ? `<span class="dayn">Jour ${idx}</span>` : ''}<h3 style="margin:0">${fmtDate(d, {weekday: 'long', day: 'numeric', month: 'long'})}</h3>
+      ${meta.title ? `<span class="chip">${esc(meta.title)}</span>` : ''}${meta.park ? `<span class="chip n">🎢 ${esc(meta.park)}</span>` : ''}${meta.hours ? `<span class="chip n">🕒 Parc ${esc(meta.hours)}</span>` : ''}${meta.weather ? `<span class="chip n">${esc(meta.weather)}</span>` : ''}${night.map(s => `<span class="chip g">🌙 Nuit : ${esc(s.name)}</span>`).join('')}<span class="sp"></span>
       ${nPl ? `<button class="btn sm" data-act="mapday" data-d="${d}">🗺️ Carte du jour (${nPl})</button>` : ''}
-      <button class="btn sm" data-act="daymeta" data-d="${d}">✏️ Titre du jour</button><button class="btn sm pri" data-act="add" data-col="prog" data-d="${d}">＋ Activité</button></div>
-      ${meta.notes ? `<div class="small mut" style="margin-bottom:6px;white-space:pre-wrap">${esc(meta.notes)}</div>` : ''}
-      ${list.length ? list.map(progRow).join('') : '<div class="mut small">Rien de prévu pour ce jour.</div>'}</div>`;
+      <button class="btn sm" data-act="daymeta" data-d="${d}">✏️ Description du jour</button><button class="btn sm pri" data-act="add" data-col="prog" data-d="${d}">＋ Activité</button></div>
+      ${meta.notes ? `<div class="daydesc">${esc(meta.notes)}</div>` : ''}
+      ${list.length ? list.map(x => progRow(x.p, x.e)).join('') : '<div class="mut small">Rien de prévu pour ce jour.</div>'}</div>`;
   };
-  m.innerHTML = `<div class="toolbar"><h2>Programme jour après jour</h2><span class="sp"></span><button class="btn pri" data-act="add" data-col="prog">＋ Ajouter une activité</button></div>
+  m.innerHTML = `<div class="toolbar"><h2>Programme jour après jour</h2><span class="sp"></span><button class="btn pri" data-act="add" data-col="prog">＋ Ajouter une activité</button></div>${tzBanner()}
   ${!dates.length && !nodate.length ? emptyBox('Définissez les dates du voyage (✏️ en haut) pour voir vos journées, ou ajoutez une activité.', 'trip-edit', '✏️ Définir les dates') : ''}
   ${dates.map(dayHTML).join('')}
-  ${nodate.length ? `<div class="card day"><h3>Sans date</h3>${nodate.map(progRow).join('')}</div>` : ''}`;
+  ${nodate.length ? `<div class="card day"><h3>Sans date</h3>${nodate.map(p => progRow(p, pEff(p))).join('')}</div>` : ''}`;
 }
-function progRow(p) {
+function progRow(p, e) {
+  e = e || pEff(p);
   const a = p.attrId ? C('attr').find(x => x.id === p.attrId) : null;
   const sy = p.stayId ? (C('stay').find(x => x.id === p.stayId) || C('eat').find(x => x.id === p.stayId)) : null;
-  return `<div class="row ${p.done ? 'done' : ''}"><div class="tm">${esc(p.time || '')}${p.end ? '<br>' + esc(p.end) : ''}</div><div class="ic">${KICON[p.kind] || '📌'}</div>
-  <div class="grow"><div class="tt">${esc(p.title)}</div><div class="small mut">${esc(p.park || '')}</div>${a ? `<span class="chip">🎢 ${esc(a.name)} ${'🔥'.repeat(a.thrill || 1)}</span>` : ''}${sy ? `<span class="chip g">${C('stay').some(x => x.id === sy.id) ? '🏨' : '🍽️'} ${esc(sy.name)}</span>` : ''}${p.notes ? `<div class="small mut" style="white-space:pre-wrap">${esc(p.notes)}</div>` : ''}</div>
+  const z = zOf(p.tz);
+  return `<div class="row ${p.done ? 'done' : ''}"><div class="tm">${esc(e.time || '')}${e.end ? '<br>' + esc(e.end) : ''}</div><div class="ic">${pIcon(p)}</div>
+  <div class="grow"><div class="tt">${esc(p.title)}</div><div class="small mut">${esc(p.park || '')}${e.shifted && p.time ? ` · 🕒 saisi ${esc(p.time)}${p.end ? '–' + esc(p.end) : ''} (${esc(tzCity(z))})` : ''}</div>${a ? `<span class="chip">🎢 ${esc(a.name)} ${'🔥'.repeat(a.thrill || 1)}</span>` : ''}${sy ? `<span class="chip g">${C('stay').some(x => x.id === sy.id) ? '🏨' : '🍽️'} ${esc(sy.name)}</span>` : ''}${p.src ? '<span class="chip n" title="Synchronisé avec le transport : modifiez-le dans l\'onglet Transports">🔗 transport</span>' : ''}${p.notes ? `<div class="small mut" style="white-space:pre-wrap">${esc(p.notes)}</div>` : ''}</div>
   <div class="acts"><input type="checkbox" data-act="prog-toggle" data-id="${p.id}" ${p.done ? 'checked' : ''} title="Fait"><button class="ib" data-act="edit" data-col="prog" data-id="${p.id}" title="Modifier">✏️</button></div></div>`;
 }
+function compressLogo(file, max = 240) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const w0 = img.naturalWidth || img.width || max, h0 = img.naturalHeight || img.height || max; const r = Math.min(1, max / Math.max(w0, h0)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w0 * r)); c.height = Math.max(1, Math.round(h0 * r)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/png')); };
+    img.onerror = () => rej(new Error('Image illisible')); img.src = url;
+  });
+}
 function editDayMeta(d) {
-  const t = T(); const meta = t.dayMeta[d] || {};
-  const F = [{k: 'title', l: 'Titre / parc du jour', t: 'text', w: 2}, {k: 'weather', l: 'Météo prévue', t: 'text'}, {k: 'notes', l: 'Notes du jour', t: 'textarea', w: 2}];
-  openModal({title: 'Journée du ' + fmtDate(d, {day: 'numeric', month: 'long'}), html: `<div class="fgrid">${F.map(f => fieldHTML(f, meta[f.k])).join('')}</div>`,
-    onSubmit: f => { t.dayMeta[d] = readForm(f, F, {}); t._m = now(); persist(); render(); }});
+  const t = T(); const meta = t.dayMeta[d] || {}; const logo = dayLogo(d);
+  const F = [{k: 'title', l: 'Titre de la journée', t: 'text', w: 2}, {k: 'park', l: 'Parc du jour', t: 'text', list: 'dl-parks'}, {k: 'hours', l: 'Horaires du parc (ex. 10:00–19:00)', t: 'text'},
+    {k: 'weather', l: 'Météo', t: 'text', w: 2}, {k: 'notes', l: 'Description générale de la journée (objectif, ambiance, conseils, plan B…)', t: 'textarea', w: 2}];
+  openModal({title: 'Journée du ' + fmtDate(d, {day: 'numeric', month: 'long'}), wide: true,
+    html: parkDL() + `<div class="fgrid">${F.map(f => fieldHTML(f, meta[f.k])).join('')}
+    <div class="fld w2"><span>Logo du parc (image : PNG, JPG, SVG…)</span><div style="display:flex;gap:10px;align-items:center">${logo ? `<img class="dlogo" src="${esc(logo)}" alt="">` : '<span class="mut small">aucun logo</span>'}<input type="file" name="logoFile" accept="image/*" style="flex:1"></div>
+    <span class="small mut" style="font-weight:400">Si un parc est indiqué, le logo est enregistré sur la fiche du parc et réutilisé pour tous les jours de ce parc.</span>${meta.logo ? '<label style="font-weight:400"><input type="checkbox" name="rmLogo"> Retirer le logo propre à ce jour</label>' : ''}</div></div>`,
+    onSubmit: async f => {
+      const mm = readForm(f, F, {...meta}); const file = f.elements.logoFile.files[0]; let pk = null;
+      if (file) { try { const data = await compressLogo(file); if (mm.park) { pk = C('park').find(x => x.name === mm.park) || {id: uid(), name: mm.park, prices: []}; pk.logo = data; } else mm.logo = data; } catch (e) { toast(e.message); return false; } }
+      if (f.elements.rmLogo && f.elements.rmLogo.checked) mm.logo = '';
+      t.dayMeta[d] = mm; t._m = now(); if (pk) upsert('park', pk); else { persist(); render(); }
+    }});
 }
 
+
 /* ---------- Budget (prévisionnel uniquement) ---------- */
-const bDetail = b => { const q = (b.qty === '' || b.qty == null) ? 1 : num(b.qty); const n = Math.max(1, peopleArr().length); return `${money(num(b.unit ?? b.planned))}${b.basis === 'personne' ? ' × ' + n + ' pers.' : ''}${q !== 1 ? ' × ' + q : ''}`; };
+function fxCard() {
+  const t = T(), cs = usedCurs(); if (!cs.length) return `<div class="small mut" style="margin-bottom:10px">💱 Devise de consultation : <b>${esc(t.cur)}</b>. Pour encoder certains montants dans une autre devise (ex. USD sur place), choisissez la devise dans la ligne concernée, ou définissez la « devise locale » du voyage (✏️ en haut).</div>`;
+  const miss = missingRates();
+  return `<div class="card" style="margin-bottom:12px"><h3>💱 Taux de change <span class="mut small" style="font-weight:400">— montants saisis dans leur devise, totaux en ${esc(t.cur)}</span></h3>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">${cs.map(c => `<label style="display:flex;gap:6px;align-items:center">1 ${c} = <input type="number" step="any" min="0" style="width:110px" data-fx="${c}" value="${hasRate(c) ? t.fx[c] : ''}" placeholder="taux"> ${esc(t.cur)}</label>`).join('')}
+  <button class="btn sm" data-act="fx-refresh">🔄 Actualiser les taux</button></div>
+  <div class="small ${miss.length ? 'over' : 'mut'}" style="margin-top:6px">${miss.length ? '⚠️ Taux manquant pour ' + miss.join(', ') + ' : actualisez ou saisissez-le (sans taux, le montant est compté 1 pour 1).' : `Taux de référence ${t.fxDate && /^\d{4}/.test(t.fxDate) ? 'du ' + fmtDate(t.fxDate, {day: 'numeric', month: 'long', year: 'numeric'}) : 'saisi manuellement'} (BCE via Frankfurter). Indicatif : prévoyez une marge pour les frais de carte et le change réel.`}</div>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap"><span class="small mut">Convertisseur rapide :</span><input type="number" step="any" id="qcAmt" style="width:110px" placeholder="montant"><select id="qcCur" style="width:auto">${cs.map(c => `<option>${c}</option>`).join('')}</select><b id="qcOut">—</b></div></div>`;
+}
+const bDetail = b => { const q = (b.qty === '' || b.qty == null) ? 1 : num(b.qty); const n = Math.max(1, peopleArr().length); return `${moneyIn(num(b.unit ?? b.planned), curOf(b))}${b.basis === 'personne' ? ' × ' + n + ' pers.' : ''}${q !== 1 ? ' × ' + q : ''}`; };
 function vBudget(m) {
   const t = T(), rows = [...C('budget')].sort((a, b) => BCATS.indexOf(a.cat) - BCATS.indexOf(b.cat) || (a.date || '').localeCompare(b.date || ''));
   const P = budgetTotal(), n = peopleArr().length, days = Math.max(1, allDates().length);
@@ -628,26 +805,40 @@ function vBudget(m) {
     <div class="card"><div class="small mut">PAR PERSONNE ${n ? '(' + n + ')' : ''}</div><div style="font-size:22px;font-weight:800">${n ? money(P / n) : '—'}</div>${!n ? '<div class="small mut">Renseignez les participants</div>' : ''}</div>
     <div class="card"><div class="small mut">PAR JOUR (${days} j)</div><div style="font-size:22px;font-weight:800">${money(P / days)}</div></div>
   </div>
+  ${fxCard()}
   <div class="small mut" style="margin-bottom:10px">Estimations uniquement. Les lignes 🔗 sont liées à un hébergement, un repas ou un transport : elles se mettent à jour quand vous modifiez l'élément source.</div>
   ${rows.length ? `<div class="grid g2"><div class="card tw"><table><tr><th>Libellé</th><th>Catégorie</th><th class="n">Calcul</th><th class="n">Total</th><th></th></tr>
-  ${rows.map(r => `<tr><td><b>${r.src ? '🔗 ' : ''}${esc(r.label)}</b>${r.date ? `<div class="small mut">${fmtDate(r.date)}</div>` : ''}${r.notes ? `<div class="small mut">${esc(r.notes)}</div>` : ''}</td><td><span class="chip n">${esc(r.cat)}</span></td><td class="n small mut">${bDetail(r)}</td><td class="n"><b>${money(lineTotal(r))}</b></td><td><button class="ib" data-act="edit" data-col="budget" data-id="${r.id}">✏️</button></td></tr>`).join('')}
+  ${rows.map(r => `<tr><td><b>${r.src ? '🔗 ' : ''}${esc(r.label)}</b>${r.date ? `<div class="small mut">${fmtDate(r.date)}</div>` : ''}${r.notes ? `<div class="small mut">${esc(r.notes)}</div>` : ''}</td><td><span class="chip n">${esc(r.cat)}</span></td><td class="n small mut">${bDetail(r)}</td><td class="n"><b>${money(lineTotal(r))}</b>${curOf(r) !== baseCur() ? `<div class="small mut">${moneyIn(lineRaw(r), curOf(r))}</div>` : ''}</td><td><button class="ib" data-act="edit" data-col="budget" data-id="${r.id}">✏️</button></td></tr>`).join('')}
   <tr><th colspan="3">Total estimé</th><th class="n">${money(P)}</th><th></th></tr></table></div>
   <div class="card"><h3>Par catégorie</h3>${cats.map(x => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between"><b>${esc(x.c)}</b><span class="small mut">${money(x.p)} · ${P ? Math.round(x.p / P * 100) : 0} %</span></div><div class="bar b2" style="margin:3px 0"><i style="width:${x.p / mx * 100}%"></i></div></div>`).join('')}</div></div>` : emptyBox('Aucune ligne. Ajoutez billets, essence, repas… ou utilisez « → Budget » depuis Hébergement, Repas et Transports.', 'add-budget', '＋ Ajouter une ligne')}`;
 }
 
 /* ---------- Transports ---------- */
+const bookChip = it => (it.bookBy && (it.status === 'À réserver' || it.status === 'À acheter')) ? `<span class="chip w">⏳ avant le ${fmtDate(it.bookBy)}</span>` : '';
+function todoBtn(k, it) {
+  const td = todoOf(it.id);
+  if (td) return `<span class="chip ${td.done ? 'g' : 'w'}" style="cursor:pointer" data-act="tab" data-tab="todo" title="Voir dans la ToDo">☑ ToDo${td.done ? ' ✔' : ''}</span>`;
+  if (RES[k].done.includes(it.status) || it.status === 'Annulé') return '';
+  return `<button class="btn sm" data-act="link-todo" data-col="${k}" data-id="${it.id}" title="Ajouter « ${esc(resLabel(k, it))} » à la ToDo">☑ ToDo</button>`;
+}
 function vTrans(m) {
   const rows = [...C('trans')].sort((a, b) => ((a.date || '9999') + (a.time || '')).localeCompare((b.date || '9999') + (b.time || '')));
-  const total = rows.filter(r => r.status !== 'Annulé').reduce((s, r) => s + num(r.price), 0);
-  m.innerHTML = `<div class="toolbar"><h2>Transports</h2><span class="chip n">Total : ${money(total)}</span><span class="sp"></span><button class="btn pri" data-act="add" data-col="trans">＋ Ajouter un transport</button></div>
-  ${rows.length ? rows.map(r => `<div class="card" style="margin-bottom:10px"><div class="row" style="border:0;padding:0"><div class="ic" style="font-size:26px;width:36px">${TICON[r.mode] || '📌'}</div>
-    <div class="grow"><div class="tt">${esc(r.from || '?')} → ${esc(r.to || '?')}</div><div class="small mut">${r.date ? fmtDate(r.date, {weekday: 'long', day: 'numeric', month: 'long'}) : 'Date à définir'}${r.time ? ' · ' + esc(r.time) : ''}${r.arr ? ' → ' + esc(r.arr) : ''}</div>
-    <span class="chip ${r.status === 'Payé' ? 'g' : r.status === 'Réservé' ? '' : r.status === 'Annulé' ? 'r' : 'w'}">${esc(r.status)}</span>${r.price !== '' && r.price != null ? `<span class="chip n">${money(r.price)}</span>` : ''}${r.ref ? `<span class="chip n">Réf. ${esc(r.ref)}</span>` : ''}
+  const total = rows.filter(r => r.status !== 'Annulé').reduce((s, r) => s + toBase(r.price, r.cur), 0);
+  m.innerHTML = `<div class="toolbar"><h2>Transports</h2><span class="chip n">Total : ${money(total)}</span><span class="sp"></span><button class="btn pri" data-act="add" data-col="trans">＋ Ajouter un transport</button></div>${tzBanner()}
+  ${rows.length ? rows.map(r => { const z1 = zOf(r.tz), z2 = zOf(r.atz) || z1, dur = durationTxt(r), inProg = progOfTrans(r.id).length;
+    return `<div class="card" style="margin-bottom:10px"><div class="row" style="border:0;padding:0"><div class="ic" style="font-size:26px;width:36px">${TICON[r.mode] || '📌'}</div>
+    <div class="grow"><div class="tt">${esc(r.from || '?')} → ${esc(r.to || '?')}</div><div class="small mut">${r.date ? fmtDate(r.date, {weekday: 'long', day: 'numeric', month: 'long'}) : 'Date à définir'}${r.time ? ' · Départ ' + esc(r.time) + (z1 ? ' <b>' + esc(tzCity(z1)) + '</b>' : '') : ''}${r.arr ? ' → Arrivée ' + (r.adate && r.adate !== r.date ? fmtDate(r.adate, {day: 'numeric', month: 'short'}) + ' ' : '') + esc(r.arr) + (z2 ? ' <b>' + esc(tzCity(z2)) + '</b>' : '') : ''}</div>
+    <span class="chip ${r.status === 'Payé' ? 'g' : r.status === 'Réservé' ? '' : r.status === 'Annulé' ? 'r' : 'w'}">${esc(r.status)}</span>${bookChip(r)}${dur ? `<span class="chip ${dur.startsWith('⚠') ? 'r' : 'n'}">⏱ ${dur}</span>` : ''}${r.price !== '' && r.price != null ? `<span class="chip n">${mc(r.price, r.cur)}</span>` : ''}${r.ref ? `<span class="chip n">Réf. ${esc(r.ref)}</span>` : ''}
     ${r.link ? ` <a class="chip" href="${esc(r.link)}" target="_blank" rel="noopener">🔗 Lien</a>` : ''}${r.notes ? `<div class="small mut" style="white-space:pre-wrap">${esc(r.notes)}</div>` : ''}</div>
-    <div class="acts">${inBudget(r.id) ? '<span class="chip g">🔗 au budget</span>' : `<button class="btn sm" data-act="link-budget" data-col="trans" data-id="${r.id}" title="Créer une ligne de budget liée">→ Budget</button>`}<button class="ib" data-act="edit" data-col="trans" data-id="${r.id}">✏️</button></div></div></div>`).join('') : emptyBox('Aucun transport. Ajoutez trajets en voiture, train, navettes…', 'add-trans', '＋ Ajouter un transport')}`;
+    <div class="acts" style="flex-wrap:wrap;justify-content:flex-end;max-width:230px">${todoBtn('trans', r)}${inProg ? '<span class="chip g" title="Synchronisé avec le programme">📅 au programme</span>' : `<button class="btn sm" data-act="trans-plan" data-id="${r.id}" title="Ajouter ce trajet au programme (départ + arrivée)">📅 Programme</button>`}${inBudget(r.id) ? '<span class="chip g">🔗 au budget</span>' : `<button class="btn sm" data-act="link-budget" data-col="trans" data-id="${r.id}" title="Créer une ligne de budget liée">→ Budget</button>`}<button class="ib" data-act="edit" data-col="trans" data-id="${r.id}">✏️</button></div></div></div>`; }).join('') : emptyBox('Aucun transport. Ajoutez trajets en voiture, train, vols, navettes…', 'add-trans', '＋ Ajouter un transport')}`;
 }
 
 /* ---------- ToDo ---------- */
+function srcChip(x) {
+  if (!x.src) return '';
+  for (const [k, tab, lbl] of [['stay', 'stay', '🏨 Hébergement'], ['eat', 'stay', '🍽️ Restauration'], ['trans', 'trans', '🚆 Transport'], ['tick', 'tick', '🎫 Billets']]) if (C(k).some(y => y.id === x.src)) return `<span class="chip n" style="cursor:pointer" data-act="tab" data-tab="${tab}" title="Ouvrir la page liée">🔗 ${lbl}</span>`;
+  return '';
+}
 function vTodo(m) {
   let list = [...C('todo')]; const F = UI.todoF;
   if (F === 'open') list = list.filter(x => !x.done); if (F === 'done') list = list.filter(x => x.done);
@@ -658,9 +849,35 @@ function vTodo(m) {
   <button class="btn pri" data-act="add" data-col="todo">＋ Ajouter</button></div>
   <div class="bar" style="margin-bottom:12px"><i style="width:${all.length ? done / all.length * 100 : 0}%"></i></div>
   <form id="quickTodo" class="toolbar"><input type="text" id="qt" placeholder="Ajout rapide : tapez une tâche puis Entrée" style="flex:1"><button class="btn" type="submit">Ajouter</button></form>
-  ${groups.length ? groups.map(([c, l]) => `<div class="card" style="margin-bottom:10px"><h3>${esc(c)}</h3>${l.map(x => `<div class="row ${x.done ? 'done' : ''}"><input type="checkbox" data-act="todo-toggle" data-id="${x.id}" ${x.done ? 'checked' : ''}><div class="grow"><div class="tt">${x.prio == 1 ? '🔴 ' : ''}${esc(x.text)}</div><div class="small mut">${x.owner ? '👤 ' + esc(x.owner) : ''}${x.due ? ` · <span class="${!x.done && x.due < td ? 'over' : ''}">📅 ${fmtDate(x.due)}</span>` : ''}${x.notes ? ' · ' + esc(x.notes) : ''}</div></div><button class="ib" data-act="edit" data-col="todo" data-id="${x.id}">✏️</button></div>`).join('')}</div>`).join('') : emptyBox('Aucune tâche.')}`;
+  ${groups.length ? groups.map(([c, l]) => `<div class="card" style="margin-bottom:10px"><h3>${esc(c)}</h3>${l.map(x => `<div class="row ${x.done ? 'done' : ''}"><input type="checkbox" data-act="todo-toggle" data-id="${x.id}" ${x.done ? 'checked' : ''}><div class="grow"><div class="tt">${x.prio == 1 ? '🔴 ' : ''}${esc(x.text)}</div><div class="small mut">${x.owner ? '👤 ' + esc(x.owner) : ''}${x.due ? ` · <span class="${!x.done && x.due < td ? 'over' : ''}">📅 ${fmtDate(x.due)}</span>` : ''}${x.notes ? ' · ' + esc(x.notes) : ''}</div>${srcChip(x)}</div><button class="ib" data-act="edit" data-col="todo" data-id="${x.id}">✏️</button></div>`).join('')}</div>`).join('') : emptyBox('Aucune tâche.')}`;
   $('#todoF').value = F;
 }
+
+
+/* ---------- Billets & forfaits ---------- */
+const budgetBtn = (col, x) => inBudget(x.id) ? '<span class="chip g">🔗 au budget</span>' : `<button class="btn sm" data-act="link-budget" data-col="${col}" data-id="${x.id}">→ Budget</button>`;
+const parkDaysOf = name => allDates().filter(d => (T().dayMeta[d] || {}).park === name);
+function ticketCoverage() {
+  const days = allDates().filter(d => (T().dayMeta[d] || {}).park); if (!days.length) return [];
+  return days.map(d => { const park = T().dayMeta[d].park;
+    const ok = C('tick').filter(k => ['entree', 'forfait'].includes(k.kind) && k.status !== 'Annulé' && (!k.park || k.park === park) && k.from && k.from <= d && d <= (k.to || k.from));
+    return {d, park, state: ok.some(k => k.status === 'Acheté') ? 'ok' : ok.length ? 'plan' : 'none', tickets: ok}; });
+}
+function vTick(m) {
+  const l = [...C('tick')].sort((a, b) => (a.park || '~').localeCompare(b.park || '~') || (a.from || '9999').localeCompare(b.from || '9999') || a.name.localeCompare(b.name));
+  const live = l.filter(k => k.status !== 'Annulé'), tot = live.reduce((x, k) => x + toBase(tickRaw(k), k.cur), 0), bought = live.filter(k => k.status === 'Acheté').reduce((x, k) => x + toBase(tickRaw(k), k.cur), 0);
+  const cov = ticketCoverage(), parks = [...new Set(l.map(k => k.park || ''))];
+  m.innerHTML = `<div class="toolbar"><h2>Billets & forfaits</h2><span class="chip n">Total estimé : ${money(tot)}</span><span class="chip g">Déjà acheté : ${money(bought)}</span><span class="sp"></span><button class="btn pri" data-act="add" data-col="tick">＋ Ajouter un billet / option</button></div>
+  <div class="small mut" style="margin:-6px 0 10px">Entrées, forfaits multi-jours, Photopass, casiers, coupe-file, parking… « À acheter » crée automatiquement une tâche dans la ToDo ; passer en « Acheté » la coche. Les prix de référence d'un parc (onglet Parcs) peuvent y être transformés en lignes.</div>
+  <div class="card" style="margin-bottom:12px"><h3>🗓️ Couverture des jours de parc</h3>${cov.length ? `<div class="tw"><table><tr><th>Jour</th><th>Parc</th><th>Billet d'entrée</th></tr>${cov.map(c => `<tr><td>${fmtDate(c.d)}</td><td>${esc(c.park)}</td><td>${c.state === 'ok' ? '<span class="chip g">✔ acheté</span>' : c.state === 'plan' ? '<span class="chip w">🟡 prévu, non acheté</span>' : '<span class="chip r">⚠️ aucun billet</span>'} ${c.tickets.map(k => `<span class="small mut">${esc(k.name)}</span>`).join(', ')}</td></tr>`).join('')}</table></div>` : '<div class="mut small">Indiquez le parc de chaque journée (Programme → « Description du jour ») pour vérifier que chaque jour de parc est couvert par un billet valide.</div>'}</div>
+  ${l.length ? parks.map(pk => `<h3 style="margin:14px 0 6px">${pk ? '🎢 ' + esc(pk) : 'Sans parc'}</h3>` + l.filter(k => (k.park || '') === pk).map(k => `<div class="card" style="margin-bottom:10px;${k.status === 'Annulé' ? 'opacity:.55' : ''}"><div class="row" style="border:0;padding:0"><div class="ic" style="font-size:26px;width:36px">${TKICON[k.kind] || '🎫'}</div>
+    <div class="grow"><div class="tt" style="font-size:15px">${esc(k.name)} <span class="chip ${k.status === 'Acheté' ? 'g' : k.status === 'Annulé' ? 'r' : k.status === 'À acheter' ? 'w' : 'n'}">${esc(k.status)}</span>${bookChip(k)}</div>
+    <div class="small mut">${esc(lab(TKINDS, k.kind))}${k.from ? ' · 📅 ' + fmtDate(k.from) + (k.to && k.to !== k.from ? ' → ' + fmtDate(k.to) : '') : ''}</div>
+    <div style="margin-top:3px">${k.price !== '' && k.price != null ? `<span class="chip">${nq(k.qty)} × ${mc(k.price, k.cur)}</span><span class="chip n">= ${money(toBase(tickRaw(k), k.cur))}</span>` : ''}${k.ref ? `<span class="chip n">Réf. ${esc(k.ref)}</span>` : ''}${k.link ? ` <a class="chip" href="${esc(k.link)}" target="_blank" rel="noopener">🔗 Lien</a>` : ''}</div>
+    ${k.notes ? `<div class="small" style="white-space:pre-wrap">${esc(k.notes)}</div>` : ''}</div>
+    <div class="acts" style="flex-wrap:wrap;justify-content:flex-end;max-width:200px">${todoBtn('tick', k)}${budgetBtn('tick', k)}<button class="ib" data-act="edit" data-col="tick" data-id="${k.id}">✏️</button></div></div></div>`).join('')).join('') : emptyBox('Aucun billet. Ajoutez entrées, forfaits, options…', 'add-tick', '＋ Ajouter un billet / option')}`;
+}
+const nq = q => (q === '' || q == null) ? 1 : num(q);
 
 /* ---------- Hébergement & restauration ---------- */
 const statChip = st => `<span class="chip ${st === 'Réservé' ? 'g' : st === 'Annulé' ? 'r' : st === 'À réserver' ? 'w' : 'n'}">${esc(st)}</span>`;
@@ -668,31 +885,161 @@ function vStay(m) {
   const n = Math.max(1, peopleArr().length);
   const stays = [...C('stay')].sort((a, b) => (a.checkin || '9999').localeCompare(b.checkin || '9999') || a.name.localeCompare(b.name));
   const eats = [...C('eat')].sort((a, b) => ((a.date || '9999') + (a.time || '')).localeCompare((b.date || '9999') + (b.time || '')));
-  const okS = stays.filter(s => s.status !== 'Annulé' && s.status !== 'Idée'), totS = okS.reduce((x, s) => x + num(s.price), 0);
+  const okS = stays.filter(s => s.status !== 'Annulé' && s.status !== 'Idée'), totS = okS.reduce((x, s) => x + toBase(s.price, s.cur), 0);
   const totE = eats.filter(e => e.status !== 'Annulé').reduce((x, e) => x + eatTotal(e), 0);
   const gm = x => (x.lat !== '' && x.lat != null) ? gmapsLink(x) : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.address || x.name)}`;
   const budBtn = (col, x) => inBudget(x.id) ? '<span class="chip g">🔗 au budget</span>' : `<button class="btn sm" data-act="link-budget" data-col="${col}" data-id="${x.id}">→ Budget</button>`;
   m.innerHTML = `<div class="toolbar"><h2>Hébergement</h2><span class="chip n">Retenu / réservé : ${money(totS)}</span><span class="sp"></span><button class="btn pri" data-act="add" data-col="stay">＋ Ajouter un hébergement</button></div>
   <div class="small mut" style="margin:-6px 0 10px">Statut « Idée » = option à comparer (non comptée dans le total ci-dessus). Le bouton 📅 l'ajoute au programme comme une attraction.</div>
   ${stays.length ? stays.map(s => { const nt = nightsOf(s); return `<div class="card" style="margin-bottom:10px;${s.status === 'Annulé' ? 'opacity:.55' : ''}"><div class="row" style="border:0;padding:0"><div class="ic" style="font-size:26px;width:36px">${SICON[s.type] || '🏨'}</div>
-  <div class="grow"><div class="tt" style="font-size:15px">${esc(s.name)} ${statChip(s.status)}</div>
+  <div class="grow"><div class="tt" style="font-size:15px">${esc(s.name)} ${statChip(s.status)}${bookChip(s)}</div>
   <div class="small mut">${s.checkin ? fmtDate(s.checkin) + (s.checkinTime ? ' ' + esc(s.checkinTime) : '') : 'Date à définir'}${s.checkout ? ' → ' + fmtDate(s.checkout) + (s.checkoutTime ? ' ' + esc(s.checkoutTime) : '') : ''}${nt ? ` · ${nt} nuit${nt > 1 ? 's' : ''}` : ''}</div>
-  <div style="margin-top:3px">${s.price !== '' && s.price != null ? `<span class="chip">${money(s.price)}</span>${nt ? `<span class="chip n">${money(s.price / nt)} / nuit</span>` : ''}<span class="chip n">${money(s.price / n)} / pers.</span>` : ''}
+  <div style="margin-top:3px">${s.price !== '' && s.price != null ? `<span class="chip">${mc(s.price, s.cur)}</span>${nt ? `<span class="chip n">${money(toBase(s.price, s.cur) / nt)} / nuit</span>` : ''}<span class="chip n">${money(toBase(s.price, s.cur) / n)} / pers.</span>` : ''}
   ${s.breakfast ? `<span class="chip n">☕ ${esc(s.breakfast)}</span>` : ''}${s.park ? `<span class="chip n">🎢 ${esc(s.park)}</span>` : ''}${s.dist ? `<span class="chip n">🧭 ${esc(s.dist)}</span>` : ''}${s.ref ? `<span class="chip n">Réf. ${esc(s.ref)}</span>` : ''}
   ${s.link ? `<a class="chip" href="${esc(s.link)}" target="_blank" rel="noopener">🔗 Lien</a>` : ''}<a class="chip" href="${gm(s)}" target="_blank" rel="noopener">📍 Maps</a></div>
   ${s.address ? `<div class="small mut">${esc(s.address)}</div>` : ''}${s.cancel ? `<div class="small mut">Annulation : ${esc(s.cancel)}</div>` : ''}${s.notes ? `<div class="small" style="white-space:pre-wrap">${esc(s.notes)}</div>` : ''}</div>
-  <div class="acts">${budBtn('stay', s)}<button class="ib" data-act="stay-plan" data-id="${s.id}" title="Planifier l'arrivée au programme">📅</button><button class="ib" data-act="edit" data-col="stay" data-id="${s.id}">✏️</button></div></div></div>`; }).join('') : emptyBox('Aucun hébergement. Ajoutez des options pour les comparer.', 'add-stay', '＋ Ajouter un hébergement')}
+  <div class="acts" style="flex-wrap:wrap;justify-content:flex-end;max-width:200px">${todoBtn('stay', s)}${budBtn('stay', s)}<button class="ib" data-act="stay-plan" data-id="${s.id}" title="Planifier l'arrivée au programme">📅</button><button class="ib" data-act="edit" data-col="stay" data-id="${s.id}">✏️</button></div></div></div>`; }).join('') : emptyBox('Aucun hébergement. Ajoutez des options pour les comparer.', 'add-stay', '＋ Ajouter un hébergement')}
   <div class="toolbar" style="margin-top:22px"><h2>Restauration</h2><span class="chip n">Estimé : ${money(totE)}</span><span class="sp"></span><button class="btn pri" data-act="add" data-col="eat">＋ Ajouter un repas / restaurant</button></div>
   ${eats.length ? eats.map(e => `<div class="card" style="margin-bottom:10px;${e.status === 'Annulé' ? 'opacity:.55' : ''}"><div class="row" style="border:0;padding:0"><div class="ic" style="font-size:26px;width:36px">${EICON[e.type] || '🍽️'}</div>
-  <div class="grow"><div class="tt" style="font-size:15px">${esc(e.name)} ${statChip(e.status)}</div>
+  <div class="grow"><div class="tt" style="font-size:15px">${esc(e.name)} ${statChip(e.status)}${bookChip(e)}</div>
   <div class="small mut">${e.date ? fmtDate(e.date, {weekday: 'long', day: 'numeric', month: 'long'}) : 'Date à définir'}${e.time ? ' · ' + esc(e.time) : ''}${e.park ? ' · ' + esc(e.park) : ''}${e.cuisine ? ' · ' + esc(e.cuisine) : ''}</div>
-  <div style="margin-top:3px">${e.pricePP !== '' && e.pricePP != null ? `<span class="chip">${money(e.pricePP)} / pers.</span><span class="chip n">≈ ${money(eatTotal(e))}</span>` : ''}${e.ref ? `<span class="chip n">Réf. ${esc(e.ref)}</span>` : ''}
+  <div style="margin-top:3px">${e.pricePP !== '' && e.pricePP != null ? `<span class="chip">${mc(e.pricePP, e.cur)} / pers.</span><span class="chip n">≈ ${money(eatTotal(e))}</span>` : ''}${e.ref ? `<span class="chip n">Réf. ${esc(e.ref)}</span>` : ''}
   ${e.link ? `<a class="chip" href="${esc(e.link)}" target="_blank" rel="noopener">🔗 Lien</a>` : ''}${(e.address || e.lat !== '' && e.lat != null) ? `<a class="chip" href="${gm(e)}" target="_blank" rel="noopener">📍 Maps</a>` : ''}</div>
   ${e.notes ? `<div class="small" style="white-space:pre-wrap">${esc(e.notes)}</div>` : ''}</div>
-  <div class="acts">${budBtn('eat', e)}<button class="ib" data-act="eat-plan" data-id="${e.id}" title="Planifier au programme">📅</button><button class="ib" data-act="edit" data-col="eat" data-id="${e.id}">✏️</button></div></div></div>`).join('') : emptyBox('Aucun repas planifié.', 'add-eat', '＋ Ajouter un repas / restaurant')}`;
+  <div class="acts" style="flex-wrap:wrap;justify-content:flex-end;max-width:200px">${todoBtn('eat', e)}${budBtn('eat', e)}<button class="ib" data-act="eat-plan" data-id="${e.id}" title="Planifier au programme">📅</button><button class="ib" data-act="edit" data-col="eat" data-id="${e.id}">✏️</button></div></div></div>`).join('') : emptyBox('Aucun repas planifié.', 'add-eat', '＋ Ajouter un repas / restaurant')}`;
+}
+
+
+/* ---------- Parcs (fiche parc + données en ligne) ---------- */
+const API = {};
+const WMO = c => c === 0 ? ['☀️', 'dégagé'] : c <= 2 ? ['🌤️', 'peu nuageux'] : c === 3 ? ['☁️', 'couvert'] : c <= 48 ? ['🌫️', 'brouillard'] : c <= 57 ? ['🌦️', 'bruine'] : c <= 67 ? ['🌧️', 'pluie'] : c <= 77 ? ['🌨️', 'neige'] : c <= 82 ? ['🌦️', 'averses'] : c <= 86 ? ['🌨️', 'averses de neige'] : ['⛈️', 'orage'];
+const stale = d => d && (Date.now() - new Date(d + 'T12:00:00').getTime()) > 365 * 864e5;
+const pd = id => (UI.pdata[id] = UI.pdata[id] || {err: {}});
+const priceQty = (pr, days) => { const n = nPeople(); return pr.per === 'personne/jour' ? n * days : pr.per === 'personne' ? n : pr.per === 'groupe/jour' ? days : 1; };
+function vPark(m) {
+  const parks = [...C('park')].sort((a, b) => a.name.localeCompare(b.name));
+  m.innerHTML = `<div class="toolbar"><h2>Parcs</h2><span class="sp"></span><button class="btn" data-act="park-find-new">🔎 Rechercher un parc en ligne</button><button class="btn pri" data-act="add" data-col="park">＋ Ajouter un parc</button></div>
+  <div class="small mut" style="margin:-6px 0 12px">Une fiche par parc : description, horaires, temps d'attente en direct, météo des dates du voyage et prix de référence qui alimentent des suggestions de budget. Les données en ligne sont <b>indicatives</b> : vérifiez toujours sur le site officiel du parc.</div>
+  ${parks.length ? parks.map(parkCard).join('') : emptyBox('Aucune fiche parc. Recherchez un parc en ligne (ThemeParks.wiki / Queue-Times) ou créez-le à la main.', 'park-find-new', '🔎 Rechercher un parc')}
+  <div class="small mut" style="margin-top:14px">Sources : <a href="https://themeparks.wiki" target="_blank" rel="noopener">Powered by ThemeParks.wiki</a> · <a href="https://queue-times.com/" target="_blank" rel="noopener">Powered by Queue-Times.com</a> · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Météo : Open-Meteo.com</a> (usage non commercial, CC BY 4.0) · Descriptions : Wikipédia (CC BY-SA) · Taux : BCE via <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a>.</div>`;
+}
+function parkCard(p) {
+  const d = pd(p.id), days = parkDaysOf(p.name), nd = Math.max(1, days.length), err = d.err || {};
+  const hasSrc = p.tpId || p.qtId, coord = p.lat !== '' && p.lat != null && p.lng !== '' && p.lng != null && isFinite(p.lat) && isFinite(p.lng);
+  const mine = d.live ? C('attr').filter(a => a.park === p.name) : [];
+  const live = d.live;
+  const liveHTML = live ? (() => { const rides = [...live.rides].sort((a, b) => (b.open - a.open) || ((b.wait ?? -1) - (a.wait ?? -1)) || a.name.localeCompare(b.name)); const myN = new Set(mine.map(a => (liveFor(a) || {}).name).filter(Boolean));
+    const row = (r, i) => `<tr><td>${esc(r.name)}${myN.has(r.name) ? ' <span class="chip">⭐ ma liste</span>' : ''}</td><td>${r.open ? '<span class="chip g">ouvert</span>' : `<span class="chip r">${esc(r.status || 'fermé')}</span>`}</td><td class="n">${r.open && r.wait != null ? r.wait + ' min' : '—'}</td><td class="n">${myN.has(r.name) ? '' : `<button class="btn sm" data-act="park-add-attr" data-id="${p.id}" data-i="${live.rides.indexOf(r)}" title="Ajouter à mes attractions">＋</button>`}</td></tr>`;
+    const first = rides.filter(r => myN.has(r.name)), others = rides.filter(r => !myN.has(r.name));
+    return `<div class="small mut">⏱ ${esc(live.src)} · relevé à ${new Date(live.at).toLocaleTimeString('fr-BE', {hour: '2-digit', minute: '2-digit'})} · ${live.rides.filter(r => r.open).length}/${live.rides.length} ouvertes</div><div class="tw"><table><tr><th>Attraction</th><th>État</th><th class="n">Attente</th><th></th></tr>${first.map(row).join('')}${others.slice(0, first.length ? 12 : 20).map(row).join('')}</table></div>${others.length > (first.length ? 12 : 20) ? `<details><summary class="small mut">Voir les ${others.length - (first.length ? 12 : 20)} autres</summary><div class="tw"><table>${others.slice(first.length ? 12 : 20).map(row).join('')}</table></div></details>` : ''}`; })() : '';
+  const hoursHTML = d.hours ? `<div class="tw"><table><tr><th>Jour</th><th>Horaires du parc</th><th>Remarque</th></tr>${Object.keys(d.hours).sort().map(k => `<tr><td>${fmtDate(k)}</td><td>${d.hours[k].open ? esc(d.hours[k].open + '–' + d.hours[k].close) : '<span class="chip r">fermé / non publié</span>'}</td><td class="small mut">${esc(d.hours[k].extra || '')}</td></tr>`).join('')}</table></div><button class="btn sm" data-act="park-apply" data-what="hours" data-id="${p.id}">⬇️ Copier dans le programme</button>` : '';
+  const wxHTML = d.wx ? `<div class="tw"><table><tr><th>Jour</th><th>Météo</th><th class="n">Min / Max</th><th class="n">Pluie</th><th>Source</th></tr>${Object.keys(d.wx).sort().map(k => { const w = d.wx[k], [ic, lb] = WMO(w.code); return `<tr><td>${fmtDate(k)}</td><td>${ic} ${lb}</td><td class="n">${Math.round(w.tmin)}° / ${Math.round(w.tmax)}°</td><td class="n">${w.pr != null ? (+w.pr).toFixed(1) + ' mm' : '—'}${w.pp != null ? ` · ${w.pp} %` : ''}</td><td class="small mut">${esc(w.src)}</td></tr>`; }).join('')}</table></div><button class="btn sm" data-act="park-apply" data-what="wx" data-id="${p.id}">⬇️ Copier dans le programme</button>` : '';
+  const prices = p.prices || [];
+  const sug = prices.filter(x => x.price !== '' && x.price != null);
+  const sugTot = sug.reduce((s, x) => s + toBase(num(x.price) * priceQty(x, nd), x.cur), 0);
+  const added = id => C('tick').some(x => x.psrc === id) || C('budget').some(x => x.psrc === id);
+  return `<div class="card" style="margin-bottom:14px"><div class="dayh">${p.logo ? `<img class="dlogo" src="${esc(p.logo)}" alt="">` : ''}<h3 style="margin:0;font-size:18px">${esc(p.name)}</h3>${p.country ? `<span class="chip n">${esc(p.country)}</span>` : ''}${p.tz ? `<span class="chip n">🕒 ${esc(tzCity(p.tz))}</span>` : ''}${p.tpId ? '<span class="chip g">ThemeParks.wiki ✔</span>' : ''}${p.qtId ? '<span class="chip g">Queue-Times ✔</span>' : ''}${days.length ? `<span class="chip">${days.length} jour${days.length > 1 ? 's' : ''} au programme</span>` : ''}<span class="sp"></span>
+    ${p.url ? `<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">Site officiel ↗</a>` : ''}<button class="btn sm" data-act="park-logo" data-id="${p.id}">🖼️ Logo</button><button class="btn sm" data-act="park-find" data-id="${p.id}">🔎 Lier</button><button class="ib" data-act="edit" data-col="park" data-id="${p.id}" title="Modifier">✏️</button></div>
+  <div style="margin:6px 0 10px">${p.desc ? `<div style="white-space:pre-wrap">${esc(p.desc)}</div>${p.descSrc ? `<div class="small mut">Source : <a href="${esc(p.descSrc)}" target="_blank" rel="noopener">Wikipédia</a> (CC BY-SA)</div>` : ''}` : '<div class="mut small">Pas de description.</div>'}<button class="btn sm" style="margin-top:6px" data-act="park-wiki" data-id="${p.id}">📖 Charger depuis Wikipédia</button></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn sm" data-act="park-live" data-id="${p.id}" ${hasSrc ? '' : 'disabled title="Liez d\'abord le parc (🔎 Lier)"'}>⏱ Temps d'attente en direct</button><button class="btn sm" data-act="park-hours" data-id="${p.id}" ${p.tpId ? '' : 'disabled title="Horaires disponibles via ThemeParks.wiki uniquement"'}>🕒 Horaires du voyage</button><button class="btn sm" data-act="park-wx" data-id="${p.id}" ${coord ? '' : 'disabled title="Coordonnées requises (🔎 Lier ou ✏️)"'}>🌦️ Météo du voyage</button></div>
+  ${['live', 'hours', 'wx'].filter(k => err[k]).map(k => `<div class="over small">⚠️ ${{live: 'Temps d\'attente', hours: 'Horaires', wx: 'Météo'}[k]} : ${esc(err[k])}</div>`).join('')}
+  ${liveHTML}${hoursHTML}${wxHTML}
+  <h3 style="margin:14px 0 6px">💶 Prix de référence & suggestion de budget</h3>
+  <div class="small mut" style="margin-bottom:6px">Saisissez les prix relevés sur le site officiel (avec la date). La suggestion utilise ${nPeople()} participant${nPeople() > 1 ? 's' : ''} et ${days.length ? days.length + ' jour' + (days.length > 1 ? 's' : '') + ' de parc' : '1 jour (indiquez le parc de chaque journée pour affiner)'}.</div>
+  ${prices.length ? `<div class="tw"><table><tr><th>Poste</th><th class="n">Prix</th><th>Base</th><th class="n">Qté</th><th class="n">Suggestion</th><th></th></tr>${prices.map(x => { const has = x.price !== '' && x.price != null, q = priceQty(x, nd); return `<tr><td>${TKICON[x.kind] || ''} <b>${esc(x.label)}</b>${x.date ? `<div class="small ${stale(x.date) ? 'over' : 'mut'}">relevé le ${fmtDate(x.date, {day: 'numeric', month: 'short', year: 'numeric'})}${stale(x.date) ? ' ⚠️ ancien' : ''}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener">source</a>` : ''}</div>` : ''}${x.note ? `<div class="small mut">${esc(x.note)}</div>` : ''}</td><td class="n">${has ? moneyIn(x.price, x.cur || baseCur()) : '—'}</td><td class="small">${esc((PERS.find(y => y[0] === x.per) || [0, x.per || ''])[1])}</td><td class="n">${has ? q : ''}</td><td class="n">${has ? '<b>' + money(toBase(num(x.price) * q, x.cur)) + '</b>' : '—'}</td><td style="white-space:nowrap">${has ? (added(x.id) ? '<span class="chip g">✓ ajouté</span>' : `<button class="btn sm" data-act="price-add" data-id="${p.id}" data-pid="${x.id}">＋ ${['repas', 'autre'].includes(x.kind) ? 'Budget' : 'Billets'}</button>`) : ''}<button class="ib" data-act="price-edit" data-id="${p.id}" data-pid="${x.id}">✏️</button></td></tr>`; }).join('')}
+  <tr><th colspan="4">Total suggéré (${nPeople()} pers., ${nd} j)</th><th class="n">${money(sugTot)}</th><th></th></tr></table></div>` : '<div class="mut small">Aucun prix de référence.</div>'}
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" data-act="price-edit" data-id="${p.id}">＋ Ligne de prix</button>${sug.length > 1 ? `<button class="btn sm" data-act="price-all" data-id="${p.id}">＋ Tout ajouter (billets / budget)</button>` : ''}</div>
+  ${p.notes ? `<div class="small" style="margin-top:8px;white-space:pre-wrap">📝 ${esc(p.notes)}</div>` : ''}</div>`;
+}
+
+/* --- sélecteur générique (recherche en ligne) --- */
+function pickModal({title, q, search, onPick, note, lang}) {
+  const ov = openModal({title, noFooter: true, wide: true, html: `<div style="display:flex;gap:6px"><input type="text" name="q" value="${esc(q || '')}" placeholder="Nom à rechercher">${lang ? '<select name="lang" style="width:90px"><option value="fr">FR</option><option value="en">EN</option></select>' : ''}<button type="button" class="btn pri" data-run>Rechercher</button></div><div class="pres" style="margin-top:10px"></div>${note ? `<div class="small mut" style="margin-top:8px">${note}</div>` : ''}`});
+  const q$ = $('input[name=q]', ov), res = $('.pres', ov); let items = [];
+  const run = async () => { res.innerHTML = '<div class="mut">Recherche…</div>'; try { items = await search(q$.value.trim(), ov); res.innerHTML = items.length ? items.map((it, i) => `<div class="plc" style="margin-bottom:6px"><div class="grow"><b>${esc(it.label)}</b><div class="small mut">${esc(it.sub || '')}</div></div><button type="button" class="btn sm pri" data-pick="${i}">Choisir</button></div>`).join('') : '<div class="mut">Aucun résultat. Essayez un autre nom.</div>'; } catch (e) { res.innerHTML = `<div class="over">⚠️ ${esc(e.message)}</div>`; } };
+  $('[data-run]', ov).onclick = run; q$.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); run(); } });
+  res.addEventListener('click', async e => { const b = e.target.closest('[data-pick]'); if (!b) return; b.disabled = true; try { await onPick(items[+b.dataset.pick], ov); ov.remove(); } catch (err) { toast(err.message, 4000); b.disabled = false; } });
+  if (q) run(); return ov;
+}
+async function parkCatalog() {
+  if (API.cat) return API.cat; const out = [], errs = [];
+  await Promise.all([
+    jget('https://api.themeparks.wiki/v1/destinations').then(d => (d.destinations || []).forEach(x => (x.parks || []).forEach(pk => out.push({src: 'tp', id: pk.id, name: pk.name, sub: 'ThemeParks.wiki · ' + x.name})))).catch(e => errs.push('ThemeParks.wiki : ' + e.message)),
+    jget('https://queue-times.com/parks.json').then(d => (Array.isArray(d) ? d : []).forEach(g => (g.parks || []).forEach(pk => out.push({src: 'qt', id: String(pk.id), name: pk.name, sub: `Queue-Times · ${pk.country || ''} (${g.name})`, lat: pk.latitude, lng: pk.longitude, tz: pk.timezone, country: pk.country})))).catch(e => errs.push('Queue-Times : ' + e.message))
+  ]);
+  if (!out.length) throw new Error(errs.join(' | ') || 'aucun catalogue disponible');
+  API.cat = out; API.catErr = errs; return out;
+}
+function findPark(p) {
+  pickModal({title: '🔎 Lier à une source de données' + (p ? ' — ' + p.name : ''), q: p ? p.name : '', note: 'ThemeParks.wiki et Queue-Times.com fournissent temps d\'attente et (pour ThemeParks.wiki) horaires. Tous les parcs ne figurent pas dans les deux : liez le parc à la source qui le contient.',
+    search: async q => { const cat = await parkCatalog(); const toks = normN(q) ? q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(Boolean) : []; if (!toks.length) return []; const r = cat.filter(x => { const n = normN(x.name + ' ' + x.sub); return toks.every(t => n.includes(t)); }).slice(0, 30).map(x => ({label: x.name, sub: x.sub, x})); if (!r.length && API.catErr && API.catErr.length) throw new Error('Aucun résultat. ' + API.catErr.join(' | ')); return r; },
+    onPick: async it => { const x = it.x; let pk = p || C('park').find(q => normN(q.name) === normN(x.name)) || {id: uid(), name: x.name, prices: []}; if (x.src === 'tp') { pk.tpId = x.id; try { const e = await jget(`https://api.themeparks.wiki/v1/entity/${x.id}`); if (e.timezone && !pk.tz) pk.tz = e.timezone; if (e.location && e.location.latitude != null && (pk.lat === '' || pk.lat == null)) { pk.lat = +(+e.location.latitude).toFixed(6); pk.lng = +(+e.location.longitude).toFixed(6); } } catch (e) { /* les données de base suffisent */ } }
+      else { pk.qtId = x.id; if (!pk.tz && x.tz) pk.tz = x.tz; if ((pk.lat === '' || pk.lat == null) && x.lat) { pk.lat = +(+x.lat).toFixed(6); pk.lng = +(+x.lng).toFixed(6); } if (!pk.country && x.country) pk.country = x.country; }
+      upsert('park', pk); toast('Parc lié : ' + x.sub.split(' · ')[0]); }});
+}
+async function parkRun(kind, id) {
+  const p = C('park').find(x => x.id === id); if (!p) return; const d = pd(id); d.err = d.err || {}; delete d.err[kind]; toast('⏳ Chargement…', 8000);
+  try {
+    if (kind === 'live') {
+      let rides = [], src = '';
+      if (p.tpId) { const j = await jget(`https://api.themeparks.wiki/v1/entity/${p.tpId}/live`); rides = (j.liveData || []).filter(x => x.name && (!x.entityType || x.entityType === 'ATTRACTION')).map(x => ({name: x.name, open: x.status === 'OPERATING', status: x.status, wait: x.queue && x.queue.STANDBY && x.queue.STANDBY.waitTime != null ? x.queue.STANDBY.waitTime : null})); src = 'ThemeParks.wiki'; }
+      if (!rides.length && p.qtId) { const j = await jget(`https://queue-times.com/parks/${p.qtId}/queue_times.json`); rides = [...(j.rides || []), ...(j.lands || []).flatMap(l => l.rides || [])].map(r => ({name: r.name, open: !!r.is_open, status: r.is_open ? 'OPERATING' : 'CLOSED', wait: r.is_open ? r.wait_time : null})); src = 'Queue-Times.com'; }
+      if (!rides.length) throw new Error('aucune donnée en direct (parc fermé ou non couvert)');
+      d.live = {rides, src, at: Date.now()};
+    } else if (kind === 'hours') {
+      const dates = allDates(); const months = [...new Set(dates.map(x => x.slice(0, 7)))]; const hrs = {}; const urls = months.length ? months.map(m => `https://api.themeparks.wiki/v1/entity/${p.tpId}/schedule/${m.slice(0, 4)}/${m.slice(5, 7)}`) : [`https://api.themeparks.wiki/v1/entity/${p.tpId}/schedule`];
+      for (const u of urls) { const j = await jget(u); (j.schedule || []).forEach(x => { const dt = x.date || (x.openingTime || '').slice(0, 10); if (!dt) return; const o = /T(\d{2}:\d{2})/.exec(x.openingTime || ''), c = /T(\d{2}:\d{2})/.exec(x.closingTime || ''); if (!o || !c) return; const h = hrs[dt] = hrs[dt] || {}; if (x.type === 'OPERATING' || !x.type) { h.open = !h.open || o[1] < h.open ? o[1] : h.open; h.close = !h.close || c[1] > h.close ? c[1] : h.close; } else h.extra = ((h.extra ? h.extra + ' · ' : '') + `${x.type.toLowerCase().replace(/_/g, ' ')} ${o[1]}–${c[1]}`); }); }
+      const out = {}; (dates.length ? dates : Object.keys(hrs)).forEach(dt => out[dt] = hrs[dt] || {}); d.hours = out;
+      if (!Object.values(out).some(x => x.open)) d.err.hours = 'aucun horaire publié pour ces dates (les parcs publient souvent quelques mois à l\'avance)';
+    } else if (kind === 'wx') {
+      const dates = allDates(); if (!dates.length) throw new Error('définissez les dates du voyage');
+      const today = todayStr(), maxF = new Date(Date.now() + 15 * 864e5).toLocaleDateString('sv-SE'); const wx = {}, fc = [], ar = [];
+      dates.forEach(dt => { if (dt >= today && dt <= maxF) fc.push(dt); else { const [y, m, dd] = dt.split('-').map(Number); const ref = dt < today ? dt : new Date(Date.UTC(y - 1, m - 1, dd)).toISOString().slice(0, 10); ar.push({dt, ref, past: dt < today}); } });
+      const q = `latitude=${p.lat}&longitude=${p.lng}&timezone=auto`;
+      if (fc.length) { const j = await jget(`https://api.open-meteo.com/v1/forecast?${q}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&start_date=${fc[0]}&end_date=${fc[fc.length - 1]}`); (j.daily.time || []).forEach((dt, i) => { if (fc.includes(dt)) wx[dt] = {code: j.daily.weather_code[i], tmax: j.daily.temperature_2m_max[i], tmin: j.daily.temperature_2m_min[i], pr: j.daily.precipitation_sum[i], pp: j.daily.precipitation_probability_max ? j.daily.precipitation_probability_max[i] : null, src: 'prévision'}; }); }
+      if (ar.length) { const refs = ar.map(x => x.ref).sort(); const j = await jget(`https://archive-api.open-meteo.com/v1/archive?${q}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&start_date=${refs[0]}&end_date=${refs[refs.length - 1]}`); ar.forEach(x => { const i = (j.daily.time || []).indexOf(x.ref); if (i >= 0) wx[x.dt] = {code: j.daily.weather_code[i], tmax: j.daily.temperature_2m_max[i], tmin: j.daily.temperature_2m_min[i], pr: j.daily.precipitation_sum[i], pp: null, src: x.past ? 'observé' : 'indicatif : même date en ' + x.ref.slice(0, 4)}; }); }
+      if (!Object.keys(wx).length) throw new Error('aucune donnée reçue'); d.wx = wx;
+    }
+  } catch (e) { d.err[kind] = e.message; }
+  toast(d.err[kind] ? '⚠️ ' + d.err[kind] : '✔ Données chargées', 3000); render();
+}
+function applyPark(id, what) {
+  const p = C('park').find(x => x.id === id), d = pd(id), t = T(); const any = allDates().some(x => (t.dayMeta[x] || {}).park); let n = 0;
+  const src = what === 'hours' ? d.hours : d.wx; Object.keys(src || {}).forEach(dt => { const mt = t.dayMeta[dt] = t.dayMeta[dt] || {}; if (any && mt.park !== p.name) return; if (what === 'hours') { const h = src[dt]; if (!h.open) return; mt.hours = h.open + '–' + h.close; } else { const w = src[dt], [ic] = WMO(w.code); mt.weather = `${ic} ${Math.round(w.tmin)}–${Math.round(w.tmax)}°C${w.pr >= 1 ? ' · ' + Math.round(w.pr) + ' mm' : ''}${w.src.startsWith('prévision') ? '' : ' (' + (w.src.startsWith('observé') ? 'observé' : 'indicatif') + ')'}`; } n++; });
+  t._m = now(); persist(); render(); toast(n ? `${n} jour(s) mis à jour dans le programme` : 'Aucun jour associé à ce parc : indiquez le parc de chaque journée (Programme → Description du jour)', 4500);
+}
+function wikiPick(p) {
+  pickModal({title: '📖 Wikipédia — ' + p.name, q: p.name, lang: true, note: 'Le texte est repris tel quel (licence CC BY-SA, source citée sur la fiche). Vous pouvez ensuite le raccourcir avec ✏️.',
+    search: async (q, ov) => { const lg = ov.querySelector('select[name=lang]').value; const j = await jget(`https://${lg}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=6&format=json&origin=*`); return ((j.query || {}).search || []).map(x => ({label: x.title, sub: x.snippet.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&'), title: x.title, lg})); },
+    onPick: async it => { const j = await jget(`https://${it.lg}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(it.title)}`); if (!j.extract) throw new Error('page sans résumé'); p.desc = j.extract; p.descSrc = (j.content_urls && j.content_urls.desktop && j.content_urls.desktop.page) || ''; upsert('park', p); toast('Description importée'); }});
+}
+function editPrice(parkId, pid) {
+  const p = C('park').find(x => x.id === parkId), ex = pid ? (p.prices || []).find(x => x.id === pid) : null; const it = ex ? {...ex} : {id: uid(), kind: 'entree', per: 'personne/jour', cur: T().lcur || baseCur(), date: todayStr()};
+  const F = [{k: 'label', l: 'Poste (ex. Billet 1 jour adulte)', t: 'text', req: 1, w: 2}, {k: 'kind', l: 'Type', t: 'select', o: TKINDS}, {k: 'per', l: 'Base du prix', t: 'select', o: PERS},
+    {k: 'price', l: 'Prix', t: 'number', num: 1}, {k: 'cur', l: 'Devise', t: 'cur'}, {k: 'date', l: 'Prix relevé le', t: 'date'}, {k: 'url', l: 'Source (lien)', t: 'url'}, {k: 'note', l: 'Note', t: 'text', w: 2}];
+  openModal({title: (ex ? 'Modifier' : 'Ajouter') + ' un prix — ' + p.name, wide: true, html: `<div class="fgrid">${F.map(f => fieldHTML(f, it[f.k])).join('')}</div>`,
+    onSubmit: f => { const n = readForm(f, F, it); p.prices = p.prices || []; const i = p.prices.findIndex(x => x.id === n.id); if (i < 0) p.prices.push(n); else p.prices[i] = n; upsert('park', p); if (n.cur !== baseCur() && !hasRate(n.cur)) ensureRates(); },
+    onDelete: ex ? () => { p.prices = p.prices.filter(x => x.id !== pid); upsert('park', p); } : null});
+}
+function addFromPrice(p, x) {
+  const days = parkDaysOf(p.name), nd = Math.max(1, days.length), q = priceQty(x, nd); const note = `Barème ${p.name}${x.date ? ' du ' + fmtDate(x.date, {day: 'numeric', month: 'short', year: 'numeric'}) : ''}`;
+  if (['repas', 'autre'].includes(x.kind)) C('budget').push({id: uid(), label: `${x.label} (${p.name})`, cat: x.kind === 'repas' ? 'Restauration' : 'Activités / Souvenirs', basis: 'groupe', unit: num(x.price), qty: q, cur: x.cur || baseCur(), notes: note, psrc: x.id, date: days[0] || '', _u: now()});
+  else C('tick').push({id: uid(), name: x.label, kind: x.kind, park: p.name, status: 'Idée', qty: q, price: num(x.price), cur: x.cur || baseCur(), from: days[0] || '', to: days[days.length - 1] || '', link: x.url || '', notes: note, psrc: x.id, _u: now()});
 }
 
 /* ---------- Attractions ---------- */
+const ytId = u => { const m = String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{11})/); return m ? m[1] : ''; };
+const mediaSrc = x => x.data || (x.kind === 'photo' ? x.url : '') || (x.kind === 'video' && ytId(x.url) ? `https://img.youtube.com/vi/${ytId(x.url)}/mqdefault.jpg` : '');
+function mediaStrip(attrId) {
+  const l = C('media').filter(x => x.attrId === attrId); if (!l.length) return '';
+  return `<div class="gal">${l.map(x => { const src = mediaSrc(x); return `<div class="gt" data-act="media-open" data-id="${x.id}" title="${esc(x.title)}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : `<span>${MICON[x.kind] || '🔗'}</span>`}${x.kind === 'video' ? '<b class="play">▶</b>' : ''}<small>${esc(x.title)}</small></div>`; }).join('')}</div>`;
+}
+const normN = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+function liveFor(a) {
+  const pk = C('park').find(p => p.name === a.park); const d = pk && UI.pdata[pk.id] && UI.pdata[pk.id].live; if (!d) return null;
+  const n = normN(a.name); if (!n) return null; return d.rides.find(r => normN(r.name) === n) || d.rides.find(r => { const m = normN(r.name); return m.length > 3 && (m.includes(n) || n.includes(m)); }) || null;
+}
+const liveChip = a => { const r = liveFor(a); if (!r) return ''; return r.open ? `<span class="chip g" title="Temps d'attente en direct">⏱ ${r.wait != null ? r.wait + ' min' : 'ouvert'} · live</span>` : `<span class="chip r">⛔ ${esc(r.status || 'fermé')} · live</span>`; };
 const byRank = (a, b) => (a.rank ?? 9999) - (b.rank ?? 9999) || a.name.localeCompare(b.name);
 function sortedAttr() {
   const f = UI.attrF; let l = [...C('attr')];
@@ -720,11 +1067,11 @@ function vAttr(m) {
   <div class="small mut">${esc(a.park || '')}${a.maker ? ' · ' + esc(a.maker) : ''}</div>
   <div style="margin-top:3px"><span class="chip">${'🔥'.repeat(a.thrill || 1)} ${esc((THRILL.find(x => x[0] === a.thrill) || [0, ''])[1].split('– ')[1] || '')}</span>
   ${a.hgt ? `<span class="chip n">↕ ${a.hgt} m</span>` : ''}${a.spd ? `<span class="chip n">⚡ ${a.spd} km/h</span>` : ''}${a.inv ? `<span class="chip n">🔄 ${a.inv} inv.</span>` : ''}${a.minH ? `<span class="chip n">📏 min ${a.minH} cm</span>` : ''}${a.wait ? `<span class="chip n">⏱ ~${a.wait} min</span>` : ''}
-  <span class="chip ${a.status === 'Fait' ? 'g' : a.status === 'Ignoré' ? 'r' : 'w'}" style="cursor:pointer" data-act="attr-status" data-id="${a.id}" title="Cliquer pour changer le statut">${esc(a.status)}</span> ${stars(a.myRating)}
+  <span class="chip ${a.status === 'Fait' ? 'g' : a.status === 'Ignoré' ? 'r' : 'w'}" style="cursor:pointer" data-act="attr-status" data-id="${a.id}" title="Cliquer pour changer le statut">${esc(a.status)}</span> ${stars(a.myRating)}${liveChip(a)}
   ${a.url ? `<a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener">🔗 Fiche</a>` : ''}</div>
-  ${a.notes ? `<div class="small" style="margin-top:4px;white-space:pre-wrap">${esc(a.notes)}</div>` : ''}</div>
+  ${a.notes ? `<div class="small" style="margin-top:4px;white-space:pre-wrap">${esc(a.notes)}</div>` : ''}${mediaStrip(a.id)}</div>
   <div class="acts">${canMove ? `<button class="ib" data-act="attr-up" data-id="${a.id}" ${i === 0 ? 'disabled' : ''} title="Monter">▲</button><button class="ib" data-act="attr-down" data-id="${a.id}" ${i === l.length - 1 ? 'disabled' : ''} title="Descendre">▼</button>` : ''}
-  <button class="ib" data-act="attr-plan" data-id="${a.id}" title="Planifier au programme">📅</button><button class="ib" data-act="edit" data-col="attr" data-id="${a.id}" title="Modifier">✏️</button></div></div>`).join('') : emptyBox('Aucune attraction. Listez les coasters et attractions que vous voulez faire !', 'add-attr', '＋ Ajouter une attraction')}`;
+  <button class="ib" data-act="attr-photo" data-id="${a.id}" title="Ajouter des photos à cette attraction">📷</button><button class="ib" data-act="attr-media" data-id="${a.id}" title="Ajouter une vidéo / un lien à cette attraction">🎬</button><button class="ib" data-act="attr-plan" data-id="${a.id}" title="Planifier au programme">📅</button><button class="ib" data-act="edit" data-col="attr" data-id="${a.id}" title="Modifier">✏️</button></div></div>`).join('') : emptyBox('Aucune attraction. Listez les coasters et attractions que vous voulez faire !', 'add-attr', '＋ Ajouter une attraction')}`;
 }
 function moveAttr(id, dir) {
   const vis = sortedAttr(); const i = vis.findIndex(a => a.id === id), j = i + dir; if (j < 0 || j >= vis.length) return;
@@ -800,16 +1147,16 @@ async function geocode(q) {
 }
 
 /* ---------- Photos & documents ---------- */
-const MICON = {photo: '🖼️', billet: '🎫', resa: '📑', doc: '📄', lien: '🔗'};
+const MICON = {video: '🎬', photo: '🖼️', billet: '🎫', resa: '📑', doc: '📄', lien: '🔗'};
 function vMedia(m) {
   let l = [...C('media')]; if (UI.mediaF) l = l.filter(x => x.kind === UI.mediaF); l.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const size = Math.round(C('media').reduce((s, x) => s + (x.data ? x.data.length : 0), 0) / 1024);
   m.innerHTML = `<div class="toolbar"><h2>Photos & documents</h2><span class="sp"></span>
-  <select id="mf"><option value="">Tout</option>${[['photo', 'Photos'], ['billet', 'Billets'], ['resa', 'Réservations'], ['doc', 'Documents'], ['lien', 'Liens']].map(([a, b]) => `<option value="${a}"${UI.mediaF === a ? ' selected' : ''}>${b}</option>`).join('')}</select>
+  <select id="mf"><option value="">Tout</option>${[['photo', 'Photos'], ['video', 'Vidéos'], ['billet', 'Billets'], ['resa', 'Réservations'], ['doc', 'Documents'], ['lien', 'Liens']].map(([a, b]) => `<option value="${a}"${UI.mediaF === a ? ' selected' : ''}>${b}</option>`).join('')}</select>
   <button class="btn" data-act="media-up">📷 Importer des photos</button><input type="file" id="fileIn" accept="image/*" multiple class="hidden">
   <button class="btn pri" data-act="add" data-col="media">＋ Ajouter un lien / document</button></div>
-  <div class="small mut" style="margin:-6px 0 12px">Pour les billets PDF et gros fichiers : collez le lien Drive / OneDrive / SharePoint. Les photos importées sont réduites (≈ 1000 px) et stockées dans les données${size ? ` (actuellement ≈ ${size} Ko)` : ''}.</div>
-  ${l.length ? `<div class="grid gm">${l.map(x => { const a = x.attrId ? C('attr').find(y => y.id === x.attrId) : null; const src = x.data || (x.kind === 'photo' ? x.url : '');
+  <div class="small mut" style="margin:-6px 0 12px">Pour les vidéos, billets PDF et gros fichiers : collez le lien (YouTube, Drive, OneDrive…). Une vidéo ou photo liée à une attraction apparaît directement sur sa fiche (onglet Attractions) Drive / OneDrive / SharePoint. Les photos importées sont réduites (≈ 1000 px) et stockées dans les données${size ? ` (actuellement ≈ ${size} Ko)` : ''}.</div>
+  ${l.length ? `<div class="grid gm">${l.map(x => { const a = x.attrId ? C('attr').find(y => y.id === x.attrId) : null; const src = mediaSrc(x);
     return `<div class="card media"><div class="th" data-act="media-open" data-id="${x.id}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : MICON[x.kind] || '🔗'}</div><div class="bd"><div class="tt">${MICON[x.kind] || ''} ${esc(x.title)}</div><div class="small mut">${x.date ? fmtDate(x.date) : ''}${a ? ' · 🎢 ' + esc(a.name) : ''}</div>${x.notes ? `<div class="small">${esc(x.notes)}</div>` : ''}<div style="margin-top:6px;display:flex;gap:6px">${x.url ? `<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">Ouvrir ↗</a>` : ''}<button class="btn sm" data-act="edit" data-col="media" data-id="${x.id}">✏️</button></div></div></div>`; }).join('')}</div>` : emptyBox('Aucun média. Importez des photos ou ajoutez des liens vers vos billets et documents.')}`;
 }
 function compressImage(file, max = 1000, q = 0.72) {
@@ -819,9 +1166,9 @@ function compressImage(file, max = 1000, q = 0.72) {
     img.onerror = () => rej(new Error('Image illisible')); img.src = url;
   });
 }
-async function importPhotos(files) {
+async function importPhotos(files, attrId) {
   let n = 0;
-  for (const f of files) { try { const data = await compressImage(f); C('media').push({id: uid(), title: f.name.replace(/\.[^.]+$/, ''), kind: 'photo', data, date: todayStr(), url: '', _u: now()}); n++; } catch (e) { toast(f.name + ' : ' + e.message); } }
+  for (const f of files) { try { const data = await compressImage(f); C('media').push({id: uid(), title: f.name.replace(/\.[^.]+$/, ''), kind: 'photo', data, date: todayStr(), url: '', attrId: attrId || '', _u: now()}); n++; } catch (e) { toast(f.name + ' : ' + e.message); } }
   if (n) { persist(); render(); toast(n + ' photo(s) ajoutée(s)'); }
 }
 function lightbox(src, cap) {
@@ -829,7 +1176,7 @@ function lightbox(src, cap) {
 }
 
 /* =====================  RAPPORT & EXPORTS  ===================== */
-const REP_SECS = [['summary', 'Résumé & budget'], ['prog', 'Programme jour par jour'], ['stay', 'Hébergement'], ['eat', 'Restauration'], ['trans', 'Transports'], ['budget', 'Budget prévisionnel détaillé'], ['attr', 'Attractions & classement'], ['places', 'Lieux & liens cartes'], ['todo', 'ToDo'], ['media', 'Photos & documents']];
+const REP_SECS = [['summary', 'Résumé & budget'], ['prog', 'Programme jour par jour'], ['stay', 'Hébergement'], ['eat', 'Restauration'], ['trans', 'Transports'], ['tick', 'Billets & forfaits'], ['park', 'Fiches parcs'], ['budget', 'Budget prévisionnel détaillé'], ['attr', 'Attractions & classement'], ['places', 'Lieux & liens cartes'], ['todo', 'ToDo'], ['media', 'Photos & documents']];
 const lab = (arr, v) => { const f = arr.find(x => (Array.isArray(x) ? x[0] : x) === v); return f ? (Array.isArray(f) ? f[1] : f).replace(/^\S+\s/, '') : (v || ''); };
 const dFull = d => d ? fmtDate(d, {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) : '';
 const mapUrl = p => (p.lat !== '' && p.lat != null && p.lng !== '' && p.lng != null) ? `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}` : (p.address || p.name) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address || p.name)}` : '';
@@ -853,25 +1200,38 @@ function reportHTML(o, word) {
   }
   if (on.prog) {
     h += '<h2>Programme</h2>';
-    const dd = [...days]; const rowsOf = d => c.prog.filter(p => p.date === d).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
-    const blk = (title, list, extra) => `<div class="rp-day"><h3>${title}</h3>${extra || ''}${rTable(['Heure', 'Activité', 'Lieu', 'Notes'], list.map(p => { const a = p.attrId && c.attr.find(x => x.id === p.attrId); const sy = p.stayId && (c.stay.find(x => x.id === p.stayId) || c.eat.find(x => x.id === p.stayId));
-      return [esc((p.time || '') + (p.end ? '–' + p.end : '')), (KICON[p.kind] || '') + ' ' + esc(p.title) + (a && a.name !== p.title ? ` <span class="rp-mut">(${esc(a.name)})</span>` : '') + (sy && sy.name !== p.title ? ` <span class="rp-mut">(${esc(sy.name)})</span>` : '') + (p.done ? ' ✔' : ''), esc(p.park || ''), esc(p.notes || '')]; }))}</div>`;
+    const tz = tripTz(); if (tz) h += `<p class="rp-mut">Heures exprimées en heure locale de ${esc(tzCity(tz))}.</p>`;
+    const dd = [...days]; const rowsOf = d => c.prog.filter(p => p.date).map(p => ({p, e: pEff(p)})).filter(x => x.e.date === d).sort((a, b) => (a.e.time || '99').localeCompare(b.e.time || '99'));
+    const blk = (title, list, extra, logo) => `<div class="rp-day"><h3>${!word && logo ? `<img class="dlogo" src="${esc(logo)}" alt="">` : ''}${title}</h3>${extra || ''}${rTable(['Heure', 'Activité', 'Lieu', 'Notes'], list.map(({p, e}) => { const a = p.attrId && c.attr.find(x => x.id === p.attrId); const sy = p.stayId && (c.stay.find(x => x.id === p.stayId) || c.eat.find(x => x.id === p.stayId));
+      return [esc((e.time || '') + (e.end ? '–' + e.end : '')) + (e.shifted && p.time ? `<br><span class="rp-mut">(saisi ${esc(p.time)} ${esc(tzCity(zOf(p.tz)))})</span>` : ''), pIcon(p) + ' ' + esc(p.title) + (a && a.name !== p.title ? ` <span class="rp-mut">(${esc(a.name)})</span>` : '') + (sy && sy.name !== p.title ? ` <span class="rp-mut">(${esc(sy.name)})</span>` : '') + (p.done ? ' ✔' : ''), esc(p.park || ''), esc(p.notes || '')]; }))}</div>`;
     dd.forEach(d => { const meta = t.dayMeta[d] || {}, idx = dayIndex(d); const night = c.stay.filter(s => s.status !== 'Annulé' && s.checkin && s.checkin <= d && d < (s.checkout || s.checkin));
-      h += blk(`${idx && idx > 0 ? 'Jour ' + idx + ' — ' : ''}${dFull(d)}${meta.title ? ' · ' + esc(meta.title) : ''}`, rowsOf(d), (meta.weather || night.length || meta.notes) ? `<div class="rp-sub">${[meta.weather ? esc(meta.weather) : '', night.length ? '🌙 Nuit : ' + night.map(s => esc(s.name)).join(', ') : '', meta.notes ? esc(meta.notes) : ''].filter(Boolean).join(' · ')}</div>` : ''); });
-    const nd = c.prog.filter(p => !p.date); if (nd.length) h += blk('Sans date', nd);
+      const info = [meta.park ? '🎢 ' + esc(meta.park) : '', meta.hours ? '🕒 Parc ' + esc(meta.hours) : '', meta.weather ? esc(meta.weather) : '', night.length ? '🌙 Nuit : ' + night.map(s => esc(s.name)).join(', ') : ''].filter(Boolean).join(' · ');
+      h += blk(`${idx && idx > 0 ? 'Jour ' + idx + ' — ' : ''}${dFull(d)}${meta.title ? ' · ' + esc(meta.title) : ''}`, rowsOf(d), (info ? `<div class="rp-sub">${info}</div>` : '') + (meta.notes ? `<p>${esc(meta.notes).replace(/\n/g, '<br>')}</p>` : ''), dayLogo(d)); });
+    const nd = c.prog.filter(p => !p.date).map(p => ({p, e: pEff(p)})); if (nd.length) h += blk('Sans date', nd);
     if (!dd.length && !nd.length) h += '<p class="rp-mut">Aucune activité.</p>';
   }
   if (on.stay) {
     const l = [...c.stay].sort((a, b) => (a.checkin || '9999').localeCompare(b.checkin || '9999'));
-    h += '<h2>Hébergement</h2>' + rTable(['Hébergement', 'Dates', 'Nuits', 'Statut', 'Prix estimé', 'Infos'], l.map(s => { const nt = nightsOf(s); return [`<b>${esc(s.name)}</b><br><span class="rp-mut">${esc(lab(STYPES, s.type))}${s.address ? ' · ' + esc(s.address) : ''}</span>`, esc((s.checkin ? fmtDate(s.checkin) : '') + (s.checkout ? ' → ' + fmtDate(s.checkout) : '')), nt || '', esc(s.status), s.price !== '' && s.price != null ? money(s.price) : '', [s.breakfast ? 'Petit-déj. : ' + esc(s.breakfast) : '', s.dist ? esc(s.dist) : '', s.ref ? 'Réf. ' + esc(s.ref) : '', s.cancel ? 'Annulation : ' + esc(s.cancel) : '', lnk(s.link, 'Lien'), lnk(mapUrl(s), 'Carte'), esc(s.notes || '')].filter(Boolean).join('<br>')]; }), [3, 4]);
+    h += '<h2>Hébergement</h2>' + rTable(['Hébergement', 'Dates', 'Nuits', 'Statut', 'Prix estimé', 'Infos'], l.map(s => { const nt = nightsOf(s); return [`<b>${esc(s.name)}</b><br><span class="rp-mut">${esc(lab(STYPES, s.type))}${s.address ? ' · ' + esc(s.address) : ''}</span>`, esc((s.checkin ? fmtDate(s.checkin) : '') + (s.checkout ? ' → ' + fmtDate(s.checkout) : '')), nt || '', esc(s.status), s.price !== '' && s.price != null ? mcT(s.price, s.cur) : '', [s.breakfast ? 'Petit-déj. : ' + esc(s.breakfast) : '', s.dist ? esc(s.dist) : '', s.ref ? 'Réf. ' + esc(s.ref) : '', s.cancel ? 'Annulation : ' + esc(s.cancel) : '', lnk(s.link, 'Lien'), lnk(mapUrl(s), 'Carte'), esc(s.notes || '')].filter(Boolean).join('<br>')]; }), [3, 4]);
   }
   if (on.eat) {
     const l = [...c.eat].sort((a, b) => ((a.date || '9999') + (a.time || '')).localeCompare((b.date || '9999') + (b.time || '')));
-    h += '<h2>Restauration</h2>' + rTable(['Quand', 'Lieu', 'Statut', 'Prix / pers.', 'Total estimé', 'Infos'], l.map(e => [esc((e.date ? fmtDate(e.date) : '') + (e.time ? ' ' + e.time : '')), `<b>${esc(e.name)}</b><br><span class="rp-mut">${esc(lab(ETYPES, e.type))}${e.park ? ' · ' + esc(e.park) : ''}${e.cuisine ? ' · ' + esc(e.cuisine) : ''}</span>`, esc(e.status), e.pricePP !== '' && e.pricePP != null ? money(e.pricePP) : '', e.pricePP !== '' && e.pricePP != null ? money(eatTotal(e)) : '', [e.ref ? 'Réf. ' + esc(e.ref) : '', lnk(e.link, 'Lien'), lnk(mapUrl(e), 'Carte'), esc(e.notes || '')].filter(Boolean).join('<br>')]), [3, 4]);
+    h += '<h2>Restauration</h2>' + rTable(['Quand', 'Lieu', 'Statut', 'Prix / pers.', 'Total estimé', 'Infos'], l.map(e => [esc((e.date ? fmtDate(e.date) : '') + (e.time ? ' ' + e.time : '')), `<b>${esc(e.name)}</b><br><span class="rp-mut">${esc(lab(ETYPES, e.type))}${e.park ? ' · ' + esc(e.park) : ''}${e.cuisine ? ' · ' + esc(e.cuisine) : ''}</span>`, esc(e.status), e.pricePP !== '' && e.pricePP != null ? mcT(e.pricePP, e.cur) : '', e.pricePP !== '' && e.pricePP != null ? money(eatTotal(e)) : '', [e.ref ? 'Réf. ' + esc(e.ref) : '', lnk(e.link, 'Lien'), lnk(mapUrl(e), 'Carte'), esc(e.notes || '')].filter(Boolean).join('<br>')]), [3, 4]);
   }
   if (on.trans) {
     const l = [...c.trans].sort((a, b) => ((a.date || '9999') + (a.time || '')).localeCompare((b.date || '9999') + (b.time || '')));
-    h += '<h2>Transports</h2>' + rTable(['Date', 'Mode', 'Trajet', 'Horaires', 'Statut', 'Prix estimé', 'Infos'], l.map(r => [esc(r.date ? fmtDate(r.date) : ''), esc(lab(TMODES, r.mode)), esc((r.from || '?') + ' → ' + (r.to || '?')), esc((r.time || '') + (r.arr ? ' → ' + r.arr : '')), esc(r.status), r.price !== '' && r.price != null ? money(r.price) : '', [r.ref ? 'Réf. ' + esc(r.ref) : '', lnk(r.link, 'Lien'), esc(r.notes || '')].filter(Boolean).join('<br>')]), [5]);
+    h += '<h2>Transports</h2>' + rTable(['Date', 'Mode', 'Trajet', 'Départ → Arrivée (heures locales)', 'Statut', 'Prix estimé', 'Infos'], l.map(r => { const z1 = zOf(r.tz), z2 = zOf(r.atz) || z1, du = durationTxt(r);
+      return [esc(r.date ? fmtDate(r.date) : ''), esc(lab(TMODES, r.mode)), esc((r.from || '?') + ' → ' + (r.to || '?')), esc((r.time || '') + (z1 && r.time ? ' ' + tzCity(z1) : '') + (r.arr ? ' → ' + (r.adate && r.adate !== r.date ? fmtDate(r.adate, {day: 'numeric', month: 'short'}) + ' ' : '') + r.arr + (z2 ? ' ' + tzCity(z2) : '') : '')) + (du ? `<br><span class="rp-mut">durée ${esc(du)}</span>` : ''), esc(r.status), r.price !== '' && r.price != null ? mcT(r.price, r.cur) : '', [r.ref ? 'Réf. ' + esc(r.ref) : '', lnk(r.link, 'Lien'), esc(r.notes || '')].filter(Boolean).join('<br>')]; }), [5]);
+  }
+  if (on.tick) {
+    const l = [...c.tick].sort((a, b) => (a.park || '~').localeCompare(b.park || '~') || (a.from || '9999').localeCompare(b.from || '9999'));
+    h += '<h2>Billets & forfaits</h2>' + rTable(['Billet / option', 'Parc', 'Validité', 'Statut', 'Qté × prix', 'Total estimé', 'Infos'], l.map(k => [`<b>${esc(k.name)}</b><br><span class="rp-mut">${esc(lab(TKINDS, k.kind))}</span>`, esc(k.park || ''), esc(k.from ? fmtDate(k.from) + (k.to && k.to !== k.from ? ' → ' + fmtDate(k.to) : '') : ''), esc(k.status), k.price !== '' && k.price != null ? esc(nq(k.qty) + ' × ') + mcT(k.price, k.cur) : '', k.price !== '' && k.price != null ? money(toBase(tickRaw(k), k.cur)) : '', [k.ref ? 'Réf. ' + esc(k.ref) : '', lnk(k.link, 'Lien'), esc(k.notes || '')].filter(Boolean).join('<br>')]), [5],
+      ['<b>Total estimé (hors annulés)</b>', '', '', '', '', money(l.filter(k => k.status !== 'Annulé').reduce((x, k) => x + toBase(tickRaw(k), k.cur), 0)), '']);
+  }
+  if (on.park) {
+    h += '<h2>Fiches parcs</h2>' + (c.park.length ? '' : '<p class="rp-mut">—</p>');
+    [...c.park].sort((a, b) => a.name.localeCompare(b.name)).forEach(p => { h += `<h3>${!word && p.logo ? `<img class="dlogo" src="${esc(p.logo)}" alt="">` : ''}${esc(p.name)}${p.country ? ' <span class="rp-mut">· ' + esc(p.country) + '</span>' : ''}</h3>${p.desc ? `<p>${esc(p.desc)}${p.descSrc ? ` <span class="rp-mut">(source : ${lnk(p.descSrc, 'Wikipédia')}, CC BY-SA)</span>` : ''}</p>` : ''}${p.url ? `<p>Site officiel : ${lnk(p.url)}</p>` : ''}`;
+      if ((p.prices || []).length) h += rTable(['Poste', 'Prix', 'Base', 'Relevé le'], p.prices.map(x => [esc(x.label), x.price !== '' && x.price != null ? mcT(x.price, x.cur) : '', esc((PERS.find(y => y[0] === x.per) || [0, ''])[1]), esc(x.date ? fmtDate(x.date, {day: 'numeric', month: 'short', year: 'numeric'}) : '')]), [1]); });
   }
   if (on.budget) {
     const rows = [...c.budget].sort((a, b) => BCATS.indexOf(a.cat) - BCATS.indexOf(b.cat) || (a.date || '').localeCompare(b.date || ''));
@@ -879,7 +1239,7 @@ function reportHTML(o, word) {
     h += '<h2>Budget prévisionnel</h2>' + rTable(['Libellé', 'Catégorie', 'Calcul', 'Total estimé'], rows.map(r => [esc(r.label), esc(r.cat), esc(bDetail(r)), money(lineTotal(r))]), [2, 3], ['<b>Total estimé</b>', '', '', money(P)]);
     h += '<h3>Par catégorie</h3>' + rTable(['Catégorie', 'Montant', 'Part'], cats.map(x => [esc(x[0]), money(x[1]), (P ? Math.round(x[1] / P * 100) : 0) + ' %']), [1, 2]);
     if (n) h += `<p>Soit <b>${money(P / n)}</b> par personne (${n} participants).</p>`;
-    h += '<p class="rp-mut">Montants prévisionnels, sans suivi des dépenses réelles.</p>';
+    const fxs = usedCurs().filter(x => hasRate(x)); h += `<p class="rp-mut">Montants prévisionnels, sans suivi des dépenses réelles.${fxs.length ? ' Conversion en ' + esc(t.cur) + ' : ' + fxs.map(x => `1 ${x} = ${t.fx[x]} ${t.cur}`).join(' ; ') + (t.fxDate && /^\d{4}/.test(t.fxDate) ? ' (taux du ' + fmtDate(t.fxDate, {day: 'numeric', month: 'long', year: 'numeric'}) + ')' : '') + '.' : ''}</p>`;
   }
   if (on.attr) {
     const l = [...c.attr].sort(byRank);
@@ -920,17 +1280,20 @@ const fileSlug = () => 'ParkTrip_' + (T().name || 'voyage').normalize('NFD').rep
 /* --- Excel (.xlsx) : écriture directe du format OOXML, sans bibliothèque --- */
 function buildSheets() {
   const t = T(), c = t.c, M = v => ({m: num(v)}), has = v => v !== '' && v != null;
-  const mo = v => has(v) ? M(v) : '';
+  const mo = v => has(v) ? M(v) : '', base = t.cur;
   const S = [];
-  S.push({name: 'Résumé', rows: [['Voyage', 'Début', 'Fin', 'Participants', 'Budget prévisionnel', 'Par personne', 'Budget cible'], [t.name, t.start, t.end, peopleArr().length || '', M(budgetTotal()), peopleArr().length ? M(budgetTotal() / peopleArr().length) : '', has(t.target) && t.target ? M(t.target) : '']]});
-  const ds = allDates();
-  S.push({name: 'Programme', rows: [['Jour', 'Date', 'Début', 'Fin', 'Type', 'Activité', 'Lieu', 'Fait', 'Notes'], ...[...c.prog].sort((a, b) => ((a.date || '9999') + (a.time || '')).localeCompare((b.date || '9999') + (b.time || ''))).map(p => [p.date ? (dayIndex(p.date) || '') : '', p.date || '', p.time || '', p.end || '', lab(KINDS, p.kind), p.title, p.park || '', p.done ? 'Oui' : '', p.notes || ''])]});
-  S.push({name: 'Hébergement', rows: [['Nom', 'Type', 'Arrivée', 'Départ', 'Nuits', 'Statut', 'Prix estimé', 'Prix / nuit', 'Petit-déj.', 'Parc proche', 'Distance', 'Adresse', 'Réf.', 'Lien', 'Annulation', 'Notes'], ...c.stay.map(s => [s.name, lab(STYPES, s.type), s.checkin || '', s.checkout || '', nightsOf(s) || '', s.status, mo(s.price), has(s.price) && nightsOf(s) ? M(s.price / nightsOf(s)) : '', s.breakfast || '', s.park || '', s.dist || '', s.address || '', s.ref || '', s.link || '', s.cancel || '', s.notes || ''])]});
-  S.push({name: 'Restauration', rows: [['Nom', 'Type', 'Date', 'Heure', 'Lieu', 'Statut', 'Prix / pers.', 'Personnes', 'Total estimé', 'Adresse', 'Lien', 'Notes'], ...c.eat.map(e => [e.name, lab(ETYPES, e.type), e.date || '', e.time || '', e.park || '', e.status, mo(e.pricePP), num(e.ppl) || peopleArr().length || '', has(e.pricePP) ? M(eatTotal(e)) : '', e.address || '', e.link || '', e.notes || ''])]});
-  S.push({name: 'Transports', rows: [['Date', 'Heure', 'Arrivée', 'Mode', 'Départ', 'Destination', 'Statut', 'Prix estimé', 'Réf.', 'Lien', 'Notes'], ...c.trans.map(r => [r.date || '', r.time || '', r.arr || '', lab(TMODES, r.mode), r.from || '', r.to || '', r.status, mo(r.price), r.ref || '', r.link || '', r.notes || ''])]});
+  S.push({name: 'Résumé', rows: [['Voyage', 'Début', 'Fin', 'Participants', 'Devise', 'Budget prévisionnel', 'Par personne', 'Budget cible', 'Fuseau sur place'], [t.name, t.start, t.end, peopleArr().length || '', base, M(budgetTotal()), peopleArr().length ? M(budgetTotal() / peopleArr().length) : '', t.target ? M(t.target) : '', t.tz || '']]});
+  S.push({name: 'Programme', rows: [['Jour', 'Date', 'Début', 'Fin', 'Type', 'Activité', 'Lieu', 'Fait', 'Heure saisie', 'Fuseau saisi', 'Notes'], ...[...c.prog].map(p => ({p, e: pEff(p)})).sort((a, b) => ((a.e.date || '9999') + (a.e.time || '')).localeCompare((b.e.date || '9999') + (b.e.time || ''))).map(({p, e}) => [e.date ? (dayIndex(e.date) || '') : '', e.date || '', e.time || '', e.end || '', lab(KINDS, p.kind), p.title, p.park || '', p.done ? 'Oui' : '', e.shifted ? (p.time || '') : '', e.shifted ? zOf(p.tz) : '', p.notes || ''])]});
+  S.push({name: 'Jours', rows: [['Date', 'Jour', 'Titre', 'Parc', 'Horaires parc', 'Météo', 'Description'], ...allDates().map(d => { const m = t.dayMeta[d] || {}; return [d, dayIndex(d) || '', m.title || '', m.park || '', m.hours || '', m.weather || '', m.notes || '']; })]});
+  S.push({name: 'Hébergement', rows: [['Nom', 'Type', 'Arrivée', 'Départ', 'Nuits', 'Statut', 'Prix estimé', 'Devise', 'Prix (' + base + ')', 'Prix / nuit (' + base + ')', 'Petit-déj.', 'Parc proche', 'Distance', 'Adresse', 'Réf.', 'Lien', 'Annulation', 'À réserver avant', 'Notes'], ...c.stay.map(s => [s.name, lab(STYPES, s.type), s.checkin || '', s.checkout || '', nightsOf(s) || '', s.status, mo(s.price), curOf(s), has(s.price) ? M(toBase(s.price, s.cur)) : '', has(s.price) && nightsOf(s) ? M(toBase(s.price, s.cur) / nightsOf(s)) : '', s.breakfast || '', s.park || '', s.dist || '', s.address || '', s.ref || '', s.link || '', s.cancel || '', s.bookBy || '', s.notes || ''])]});
+  S.push({name: 'Restauration', rows: [['Nom', 'Type', 'Date', 'Heure', 'Lieu', 'Statut', 'Prix / pers.', 'Devise', 'Personnes', 'Total (' + base + ')', 'Adresse', 'Lien', 'À réserver avant', 'Notes'], ...c.eat.map(e => [e.name, lab(ETYPES, e.type), e.date || '', e.time || '', e.park || '', e.status, mo(e.pricePP), curOf(e), num(e.ppl) || peopleArr().length || '', has(e.pricePP) ? M(eatTotal(e)) : '', e.address || '', e.link || '', e.bookBy || '', e.notes || ''])]});
+  S.push({name: 'Transports', rows: [['Date départ', 'Heure départ', 'Fuseau départ', 'Date arrivée', 'Heure arrivée', 'Fuseau arrivée', 'Durée', 'Mode', 'Départ', 'Destination', 'Statut', 'Prix estimé', 'Devise', 'Prix (' + base + ')', 'Réf.', 'Lien', 'À réserver avant', 'Notes'], ...c.trans.map(r => [r.date || '', r.time || '', zOf(r.tz), r.adate || r.date || '', r.arr || '', zOf(r.atz) || zOf(r.tz), durationTxt(r), lab(TMODES, r.mode), r.from || '', r.to || '', r.status, mo(r.price), curOf(r), has(r.price) ? M(toBase(r.price, r.cur)) : '', r.ref || '', r.link || '', r.bookBy || '', r.notes || ''])]});
+  S.push({name: 'Billets', rows: [['Nom', 'Type', 'Parc', 'Statut', 'Du', 'Au', 'Quantité', 'Prix unitaire', 'Devise', 'Total (' + base + ')', 'Réf.', 'Lien', 'À acheter avant', 'Notes'], ...c.tick.map(k => [k.name, lab(TKINDS, k.kind), k.park || '', k.status, k.from || '', k.to || '', nq(k.qty), mo(k.price), curOf(k), has(k.price) ? M(toBase(tickRaw(k), k.cur)) : '', k.ref || '', k.link || '', k.bookBy || '', k.notes || ''])]});
   const brows = [...c.budget].sort((a, b) => BCATS.indexOf(a.cat) - BCATS.indexOf(b.cat));
-  S.push({name: 'Budget', rows: [['Libellé', 'Catégorie', 'Date', 'Base', 'Montant', 'Quantité', 'Total estimé', 'Notes'], ...brows.map(b => [b.label, b.cat, b.date || '', b.basis === 'personne' ? 'Par personne' : 'Groupe', M(b.unit ?? b.planned), (b.qty === '' || b.qty == null) ? 1 : num(b.qty), M(lineTotal(b)), b.notes || '']), ['TOTAL', '', '', '', '', '', M(budgetTotal()), '']]});
+  S.push({name: 'Budget', rows: [['Libellé', 'Catégorie', 'Date', 'Base', 'Montant', 'Devise', 'Quantité', 'Total devise d\'origine', 'Total (' + base + ')', 'Notes'], ...brows.map(b => [b.label, b.cat, b.date || '', b.basis === 'personne' ? 'Par personne' : 'Groupe', M(b.unit ?? b.planned), curOf(b), (b.qty === '' || b.qty == null) ? 1 : num(b.qty), M(lineRaw(b)), M(lineTotal(b)), b.notes || '']), ['TOTAL', '', '', '', '', '', '', '', M(budgetTotal()), '']]});
+  S.push({name: 'Taux de change', rows: [['Devise', 'Valeur de 1 unité en ' + base, 'Date du taux'], ...usedCurs().map(x => [x, hasRate(x) ? num(t.fx[x]) : '', t.fxDate || ''])]});
   S.push({name: 'Attractions', rows: [['Rang', 'Attraction', 'Parc', 'Type', 'Intensité /5', 'Priorité', 'Statut', 'Note perso /5', 'Hauteur (m)', 'Vitesse (km/h)', 'Inversions', 'Taille min (cm)', 'Attente (min)', 'Constructeur', 'Lien', 'Notes'], ...[...c.attr].sort(byRank).map(a => [a.rank ?? '', a.name, a.park || '', lab(ATYPES, a.type), a.thrill || '', lab(APRIO, a.prio), a.status, has(a.myRating) ? num(a.myRating) : '', has(a.hgt) ? num(a.hgt) : '', has(a.spd) ? num(a.spd) : '', has(a.inv) ? num(a.inv) : '', has(a.minH) ? num(a.minH) : '', has(a.wait) ? num(a.wait) : '', a.maker || '', a.url || '', a.notes || ''])]});
+  S.push({name: 'Parcs', rows: [['Parc', 'Poste', 'Type', 'Prix', 'Devise', 'Base', 'Relevé le', 'Source'], ...c.park.flatMap(p => (p.prices || []).length ? p.prices.map(x => [p.name, x.label, lab(TKINDS, x.kind), mo(x.price), x.cur || base, (PERS.find(y => y[0] === x.per) || [0, ''])[1], x.date || '', x.url || '']) : [[p.name, '', '', '', '', '', '', p.url || '']])]});
   S.push({name: 'ToDo', rows: [['Fait', 'Tâche', 'Catégorie', 'Priorité', 'Responsable', 'Échéance', 'Notes'], ...c.todo.map(x => [x.done ? 'Oui' : '', x.text, x.cat || '', x.prio == 1 ? 'Haute' : x.prio == 3 ? 'Basse' : 'Normale', x.owner || '', x.due || '', x.notes || ''])]});
   S.push({name: 'Lieux', rows: [['Nom', 'Type', 'Jour', 'Heure', 'Adresse', 'Latitude', 'Longitude', 'Lien carte'], ...mapPlacesAll().map(p => [p.name, lab(PTYPES, p.type), p.day || '', p.time || '', p.address || '', has(p.lat) ? num(p.lat) : '', has(p.lng) ? num(p.lng) : '', mapUrl(p)])]});
   return S;
@@ -1021,6 +1384,9 @@ function demoTrip() {
   t.c.stay = [{id: uid(), name: 'Exemple hôtel proche du parc', type: 'hotel', status: 'Idée', checkin: f(0), checkout: f(2), checkinTime: '15:00', price: 240, breakfast: 'En option', park: 'Walibi Belgium', dist: '10 min en voiture', address: 'Wavre, Belgique', lat: '', lng: '', _u: now()}];
   t.c.eat = [{id: uid(), name: 'Exemple restaurant du parc', type: 'inpark', status: 'Idée', date: f(0), time: '12:30', pricePP: 18, ppl: '', park: 'Walibi Belgium', _u: now()}];
   t.c.trans = [{id: uid(), mode: 'voiture', from: 'Wavre', to: 'Walibi Belgium', date: f(0), time: '09:00', status: 'À réserver', _u: now()}];
+  t.c.tick = [{id: uid(), name: 'Billet 1 jour (exemple)', kind: 'entree', park: 'Walibi Belgium', status: 'À acheter', qty: 4, price: 40, cur: 'EUR', from: f(0), to: f(0), bookBy: f(-7), _u: now()}];
+  t.c.park = [{id: uid(), name: 'Walibi Belgium', country: 'Belgique', tz: 'Europe/Brussels', lat: 50.7, lng: 4.59, prices: [{id: uid(), label: 'Billet 1 jour (exemple à remplacer)', kind: 'entree', per: 'personne/jour', price: 40, cur: 'EUR', date: todayStr()}], _u: now()}];
+  t.dayMeta[f(0)] = {title: 'Journée coasters', park: 'Walibi Belgium', notes: 'Description générale de la journée : objectif, ordre des attractions, plan B en cas de pluie…'};
   t.c.todo = [{id: uid(), text: 'Acheter les billets en ligne', cat: 'Réservations', prio: '1', due: f(-7), done: false, _u: now()}, {id: uid(), text: 'Vérifier les horaires d\'ouverture', cat: 'Avant le départ', prio: '2', done: false, _u: now()}];
   return t;
 }
@@ -1062,8 +1428,25 @@ document.addEventListener('click', async e => {
     case 'rep-print': window.print(); break;
     case 'rep-word': exportWord(); break;
     case 'rep-xlsx': exportXlsx(); break;
+    case 'trans-plan': { const x = C('trans').find(y => y.id === id); if (!x.date) { toast('Renseignez d\'abord la date du transport (✏️)'); break; } progFromTrans(x, true); persist(); render(); toast('📅 Trajet ajouté au programme'); break; }
+    case 'link-todo': { const x = C(col).find(y => y.id === id); todoFor(col, x, undefined, true); persist(); render(); toast('☑ Ajouté à la ToDo'); break; }
+    case 'fx-refresh': { toast('⏳ Récupération des taux…', 6000); try { const r = await fetchRates(usedCurs()); toast(Object.keys(r).length ? '💱 Taux mis à jour' : 'Aucun taux reçu : saisie manuelle possible', 3500); } catch (e) { toast('Taux non récupérés : ' + e.message + ' (saisie manuelle possible)', 5000); } render(); break; }
+    case 'attr-photo': UI.gMode = {t: 'attr', id}; $('#gFile').click(); break;
+    case 'attr-media': { const x = C('attr').find(y => y.id === id); editItem('media', null, {attrId: id, kind: 'video', title: 'Vidéo : ' + x.name, date: todayStr()}); break; }
+    case 'park-logo': UI.gMode = {t: 'parkLogo', id}; $('#gFile').click(); break;
+    case 'park-find': findPark(C('park').find(y => y.id === id)); break;
+    case 'park-find-new': findPark(null); break;
+    case 'park-live': parkRun('live', id); break;
+    case 'park-hours': parkRun('hours', id); break;
+    case 'park-wx': parkRun('wx', id); break;
+    case 'park-wiki': wikiPick(C('park').find(y => y.id === id)); break;
+    case 'park-apply': applyPark(id, el.dataset.what); break;
+    case 'park-add-attr': { const p = C('park').find(y => y.id === id), r = pd(id).live.rides[+el.dataset.i]; upsert('attr', {id: uid(), name: r.name, park: p.name, type: 'coaster', thrill: 3, prio: 'want', status: 'À faire', rank: Math.max(0, ...C('attr').map(a => a.rank || 0)) + 1}); toast('＋ ' + r.name + ' ajoutée à vos attractions'); break; }
+    case 'price-edit': editPrice(id, el.dataset.pid); break;
+    case 'price-add': { const p = C('park').find(y => y.id === id); addFromPrice(p, p.prices.find(y => y.id === el.dataset.pid)); persist(); render(); toast('Ajouté (statut « Idée » / ligne de budget)'); break; }
+    case 'price-all': { const p = C('park').find(y => y.id === id); let n = 0; p.prices.filter(x => x.price !== '' && x.price != null && !C('tick').some(k => k.psrc === x.id) && !C('budget').some(b => b.psrc === x.id)).forEach(x => { addFromPrice(p, x); n++; }); persist(); render(); toast(n + ' ligne(s) ajoutée(s)'); break; }
     case 'media-up': $('#fileIn').click(); break;
-    case 'media-open': { const x = C('media').find(y => y.id === id); const src = x.data || (x.kind === 'photo' ? x.url : ''); if (src) lightbox(src, x.title); else if (x.url) window.open(x.url, '_blank', 'noopener'); else editItem('media', id); break; }
+    case 'media-open': { const x = C('media').find(y => y.id === id); const src = x.data || (x.kind === 'photo' ? x.url : ''); if (src && x.kind !== 'video') lightbox(src, x.title); else if (x.url) window.open(x.url, '_blank', 'noopener'); else editItem('media', id); break; }
     case 'pwd-set': setPassword(); break;
     case 'pwd-off': removePassword(); break;
     case 'lock': location.reload(); break;
@@ -1089,10 +1472,15 @@ document.addEventListener('change', e => {
   else if (t.dataset && t.dataset.rep) { UI.rep.on[t.dataset.rep] = t.checked; render(); }
   else if (t.id === 'repPh') { UI.rep.photos = t.checked; render(); }
   else if (t.id === 'fileIn') { importPhotos([...t.files]); t.value = ''; }
+  else if (t.id === 'gFile') { const md = UI.gMode, files = [...t.files]; t.value = ''; if (!md || !files.length) return; if (md.t === 'attr') importPhotos(files, md.id); else if (md.t === 'parkLogo') compressLogo(files[0]).then(d => { const p = C('park').find(x => x.id === md.id); p.logo = d; upsert('park', p); toast('Logo enregistré'); }).catch(e => toast(e.message)); }
+  else if (t.dataset && t.dataset.fx) { const v = parseFloat(t.value); if (v > 0) { T().fx[t.dataset.fx] = v; T().fxDate = 'manuel'; T()._m = now(); persist(); render(); } }
+  else if (t.id === 'qcCur') qc()
+  else if (t.name === 'mode' && t.form && t.form.elements.atz && t.value === 'avion') { const f = t.form.elements, tr = T(); if (!f.tz.value && tr.htz) f.tz.value = tr.htz; if (!f.atz.value && tr.tz) f.atz.value = tr.tz; }
   else if (t.id === 'impIn') { if (t.files[0]) importFile(t.files[0]); t.value = ''; }
 });
 let aqT;
-document.addEventListener('input', e => { if (e.target.id === 'aq') { UI.attrF.q = e.target.value; clearTimeout(aqT); aqT = setTimeout(() => { render(); const i = $('#aq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
+const qc = () => { const a = parseFloat($('#qcAmt')?.value), c = $('#qcCur')?.value; const o = $('#qcOut'); if (o) o.textContent = isFinite(a) && c ? `${moneyIn(a, c)} = ${money(toBase(a, c))}` : '—'; };
+document.addEventListener('input', e => { if (e.target.id === 'qcAmt') qc(); if (e.target.id === 'aq') { UI.attrF.q = e.target.value; clearTimeout(aqT); aqT = setTimeout(() => { render(); const i = $('#aq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
 document.addEventListener('submit', e => {
   if (e.target.id === 'quickTodo') { e.preventDefault(); const v = $('#qt').value.trim(); if (v) upsert('todo', {id: uid(), text: v, cat: 'Avant le départ', prio: '2', done: false}); }
   if (e.target.id === 'geoForm') { e.preventDefault(); const q = $('#geoq').value.trim(); if (q) geocode(q); }
