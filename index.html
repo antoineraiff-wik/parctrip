@@ -141,6 +141,16 @@ body{background:#fff;color:#000}main{padding:0;max-width:none}
 @media print{.daydesc{background:#f4f2ff}}
 @media(max-width:700px){.row{flex-wrap:wrap}.row .acts{max-width:none!important;flex-basis:100%;justify-content:flex-start!important}}
 </style>
+<style id="css3">
+.pchk{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 10px;border:1px solid var(--bd);border-radius:9px;background:var(--card);max-height:150px;overflow:auto}
+.pc{display:flex;align-items:center;gap:6px;font-weight:400;color:var(--tx);font-size:13px}
+.pc input{width:auto!important;height:auto!important}
+.ridepanel{border:1px solid var(--bd);border-radius:12px;padding:10px;margin:8px 0;background:var(--bg)}
+.ridelist{max-height:360px;overflow:auto;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+.rrow{display:flex;gap:8px;align-items:center;padding:6px 10px;border-top:1px solid var(--bd);font-weight:400;color:var(--tx);cursor:pointer;font-size:13px}
+.rrow:first-child{border-top:0}.rrow:hover{background:var(--ac-s)}.rrow.have{opacity:.55;cursor:default}
+.rrow input{width:auto!important;height:auto!important}
+</style>
 </head>
 <body>
 
@@ -165,6 +175,7 @@ body{background:#fff;color:#000}main{padding:0;max-width:none}
 <div id="toast"></div>
 <div id="modalRoot"></div>
 <script>
+
 
 
 /* =====================  UTILITAIRES  ===================== */
@@ -218,26 +229,101 @@ function newTrip(o = {}) {
 function newDB() { return {v: 1, trips: [], del: {}}; }
 
 let DB = null;
-const UI = {rep: {on: {summary: 1, prog: 1, stay: 1, eat: 1, trans: 1, budget: 1, attr: 1, places: 1, todo: 1, media: 1, tick: 1, park: 1}, photos: true}, pdata: {}, tab: 'overview', tripId: null, attrSort: 'rank', attrF: {q: '', park: '', type: '', status: ''}, mapDay: '', todoF: 'all', addMode: false, geo: [], mediaF: ''};
+const UI = {rep: {on: {summary: 1, prog: 1, stay: 1, eat: 1, trans: 1, budget: 1, attr: 1, places: 1, todo: 1, media: 1, tick: 1, park: 1}, photos: true}, pdata: {}, rsel: {}, ropen: {}, tab: 'overview', tripId: null, attrSort: 'rank', attrF: {q: '', park: '', type: '', status: ''}, mapDay: '', todoF: 'all', addMode: false, geo: [], mediaF: ''};
 const T = () => DB.trips.find(t => t.id === UI.tripId);
 const C = k => T().c[k];
 function migrate() {
+  let ch = 0;
   DB.trips.forEach(t => {
     t.c = t.c || {}; KEYS.forEach(k => { if (!Array.isArray(t.c[k])) t.c[k] = []; }); t.del = t.del || {}; t.dayMeta = t.dayMeta || {};
     t.fx = t.fx || {}; t.parkLogos = t.parkLogos || {}; if (t.htz === undefined) t.htz = 'Europe/Brussels'; t.tz = t.tz || ''; t.lcur = t.lcur || '';
     t.c.budget.forEach(b => { if (b.unit === undefined) { b.unit = b.planned ?? ''; b.basis = b.basis || 'groupe'; b.qty = b.qty ?? 1; } });
+    /* --- parcs : une seule liste --- */
+    const n0 = t.c.park.length;
+    (t.parks || '').split(',').map(x => x.trim()).filter(Boolean).forEach(nm => addParkRec(t, nm)); if (t.parks) { t.parks = ''; t._m = now(); ch++; }
+    const canon = (v, strict) => { const p = t.c.park.find(q => parkSim(q.name, v) === 2); return p ? p.name : strict ? addParkRec(t, v).name : null; };
+    const fix = (x, key, strict) => { const v = x[key]; if (!v) return; const c = canon(v, strict); if (c && c !== v) { x[key] = c; x._u = now(); ch++; } };
+    t.c.attr.forEach(x => fix(x, 'park', true)); t.c.stay.forEach(x => fix(x, 'park', true));
+    t.c.prog.forEach(x => fix(x, 'park', false)); t.c.eat.forEach(x => fix(x, 'park', false));
+    Object.values(t.dayMeta).forEach(m => { if (m.park) { const c = canon(m.park, true); if (c !== m.park) { m.park = c; t._m = now(); ch++; } } });
+    t.c.tick.forEach(k => { if (!Array.isArray(k.parks)) { k.parks = k.park ? [canon(k.park, true)] : []; delete k.park; k._u = now(); ch++; } else { const np = [...new Set(k.parks.map(v => canon(v, true) || v))]; if (np.join('|') !== k.parks.join('|')) { k.parks = np; k._u = now(); ch++; } } });
+    t.c.places.filter(p => p.type === 'parc').forEach(pl => { const p = addParkRec(t, pl.name, {lat: pl.lat, lng: pl.lng, url: pl.url}); if (p && pl.notes && !(p.notes || '').includes(pl.notes)) { p.notes = [p.notes, pl.notes].filter(Boolean).join('\n'); p._u = now(); } t.del[pl.id] = now(); ch++; });
+    t.c.places = t.c.places.filter(p => p.type !== 'parc');
+    /* fusion automatique des fiches strictement identiques (créées en double, ex. par deux utilisateurs) */
+    for (let again = true; again;) { again = false; const ps = t.c.park; outer: for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) if (parkSim(ps[i].name, ps[j].name) === 2) { const [k, d] = pScore(ps[j]) > pScore(ps[i]) ? [ps[j], ps[i]] : [ps[i], ps[j]]; mergeParksIn(t, k.id, d.id); ch++; again = true; break outer; } }
+    if (t.c.park.length !== n0) ch++;
   });
+  return ch;
 }
 function ensureTrip() {
-  migrate();
+  if (migrate()) { persist(); setTimeout(() => toast('🔧 Parcs unifiés : une seule liste (onglet Parcs) pour tout le dashboard', 4500), 300); }
   if (!DB.trips.length) { UI.tripId = null; return; }
   if (!DB.trips.some(t => t.id === UI.tripId)) UI.tripId = (localStorage.getItem('parktrip_last') && DB.trips.find(t => t.id === localStorage.getItem('parktrip_last'))) ? localStorage.getItem('parktrip_last') : DB.trips[0].id;
 }
-function parksList() {
-  const t = T(); const s = new Set((t.parks || '').split(',').map(x => x.trim()).filter(Boolean));
-  t.c.attr.forEach(a => a.park && s.add(a.park)); t.c.prog.forEach(a => a.park && s.add(a.park)); t.c.park.forEach(a => a.name && s.add(a.name));
-  return [...s].sort();
+/* ---- Registre des parcs : source unique (onglet Parcs) pour Voyage / Carte / Attractions / Billets / Programme ---- */
+const PGEN = new Set(['park', 'parc', 'resort', 'the', 'le', 'la', 'les', 'de', 'du', 'des', 'land', 'world', 'theme', 'amusement', 'of', 'and', 'et']);
+const pTok = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(x => x && !PGEN.has(x));
+function lev(a, b) { if (a === b) return 0; const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = Array.from({length: n + 1}, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+/* 2 = même parc (casse, accents, ponctuation, « Park/Parc » ignorés) · 1 = noms ressemblants · 0 = différents */
+function parkSim(a, b) {
+  const na = normN(a), nb = normN(b); if (!na || !nb) return 0; if (na === nb) return 2;
+  const ta = pTok(a), tb = pTok(b); if (ta.length && ta.join('') === tb.join('')) return 2;
+  if (ta.length && tb.length) { const [sm, lg] = ta.length <= tb.length ? [ta, tb] : [tb, ta]; if (sm.every(x => lg.includes(x)) && sm.join('').length >= 4) return 1; }
+  if (Math.min(na.length, nb.length) >= 6 && lev(na, nb) <= 2) return 1;
+  return 0;
 }
+const PFILL = ['country', 'tz', 'lat', 'lng', 'url', 'desc', 'descSrc', 'logo', 'tpId', 'qtId'];
+function fillPark(p, ex) { let ch = false; PFILL.forEach(k => { if (ex[k] != null && ex[k] !== '' && (p[k] === undefined || p[k] === '' || p[k] == null)) { p[k] = ex[k]; ch = true; } }); if (ch) p._u = now(); return ch; }
+function addParkRec(t, name, extra) {
+  name = String(name || '').trim(); if (!name) return null;
+  let p = t.c.park.find(x => parkSim(x.name, name) === 2);
+  if (!p) { let id = 'pk-' + normN(name).slice(0, 40); if (t.c.park.some(x => x.id === id)) id = 'pk-' + uid(); p = {id, name, prices: [], _u: now()}; t.c.park.push(p); delete t.del[id]; }
+  if (extra) fillPark(p, extra);
+  return p;
+}
+/* Ramène un nom saisi au nom officiel du registre ; propose de réutiliser un parc au nom proche ; crée la fiche si besoin */
+function resolvePark(name, o = {}) {
+  const t = o.t || T(); name = String(name || '').trim(); if (!name) return '';
+  let sim = null;
+  for (const p of t.c.park) { const s = parkSim(name, p.name); if (s === 2) return p.name; if (s === 1 && !sim) sim = p; }
+  if (sim && o.ask !== false && confirm(`« ${name} » ressemble au parc déjà enregistré « ${sim.name} ».\n\nOK = utiliser « ${sim.name} »\nAnnuler = créer « ${name} » comme parc distinct`)) return sim.name;
+  if (o.create === false) return name;
+  const before = t.c.park.length, p = addParkRec(t, name, o.extra);
+  if (t.c.park.length > before && !o.quiet) toast(`🎢 Parc « ${p.name} » ajouté à l'onglet Parcs`, 2800);
+  return p.name;
+}
+const parksList = () => T().c.park.map(p => p.name).sort((a, b) => a.localeCompare(b));
+const parkNames = parksList;
+const parksFilterList = () => [...new Set([...parksList(), ...T().c.attr.map(a => a.park).filter(Boolean)])].sort((a, b) => a.localeCompare(b));
+const tParks = k => Array.isArray(k.parks) && k.parks.length ? k.parks : (k.park ? [k.park] : []);
+const dayParks = d => {
+  const t = T(), s = new Set(), mp = (t.dayMeta[d] || {}).park; if (mp) s.add(mp);
+  t.c.prog.forEach(p => { if (!['attraction', 'parc', 'show'].includes(p.kind) || pEff(p).date !== d) return; const a = p.attrId && t.c.attr.find(x => x.id === p.attrId); const pk = p.park || (a && a.park); if (pk && t.c.park.some(x => x.name === pk)) s.add(pk); });
+  return [...s];
+};
+function parkRefs(t, name) {
+  const r = {attr: t.c.attr.filter(x => x.park === name).length, stay: t.c.stay.filter(x => x.park === name).length, eat: t.c.eat.filter(x => x.park === name).length, prog: t.c.prog.filter(x => x.park === name).length, tick: t.c.tick.filter(x => tParks(x).includes(name)).length, days: Object.values(t.dayMeta).filter(m => m.park === name).length};
+  r.total = r.attr + r.stay + r.eat + r.prog + r.tick + r.days; return r;
+}
+/* remplace (to) ou retire (to = '') un nom de parc partout */
+function renamePark(t, from, to) {
+  let n = 0;
+  ['attr', 'stay', 'eat', 'prog'].forEach(k => t.c[k].forEach(x => { if (x.park === from) { x.park = to; x._u = now(); n++; } }));
+  t.c.tick.forEach(x => { const ps = tParks(x); if (ps.includes(from)) { x.parks = [...new Set(ps.map(y => y === from ? to : y).filter(Boolean))]; delete x.park; x._u = now(); n++; } });
+  Object.values(t.dayMeta).forEach(m => { if (m.park === from) { m.park = to; n++; } });
+  if (n) t._m = now(); return n;
+}
+const pScore = p => PFILL.filter(k => p[k] !== undefined && p[k] !== '' && p[k] != null).length + (p.prices || []).length + (p.rides ? 2 : 0) + (p.notes ? 1 : 0);
+function mergeParksIn(t, keepId, dropId) {
+  const keep = t.c.park.find(x => x.id === keepId), drop = t.c.park.find(x => x.id === dropId); if (!keep || !drop || keep === drop) return 0;
+  const n = renamePark(t, drop.name, keep.name); fillPark(keep, drop);
+  if (drop.notes && !(keep.notes || '').includes(drop.notes)) keep.notes = [keep.notes, drop.notes].filter(Boolean).join('\n');
+  keep.prices = keep.prices || []; (drop.prices || []).forEach(x => { if (!keep.prices.some(y => y.id === x.id || (y.label === x.label && y.price === x.price && y.cur === x.cur))) keep.prices.push(x); });
+  if (drop.rides && drop.rides.items) { if (!keep.rides) keep.rides = drop.rides; else { const seen = new Set(keep.rides.items.map(x => normN(x.n))); drop.rides.items.forEach(x => { if (!seen.has(normN(x.n))) keep.rides.items.push(x); }); } }
+  keep._u = now(); t.c.park = t.c.park.filter(x => x.id !== dropId); t.del[dropId] = now(); t._m = now(); return n;
+}
+function dupPairs(t) { const ps = t.c.park, out = []; for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) { const s = parkSim(ps[i].name, ps[j].name); if (s) out.push([ps[i], ps[j], s]); } return out; }
+
 function allDates() {
   const t = T(); const s = new Set();
   if (t.start && t.end) {
@@ -322,7 +408,7 @@ const LINK = {
   stay: ['Hébergement', s => num(s.price), s => 'Hébergement : ' + s.name, s => s.checkin],
   eat: ['Restauration', eatRaw, e => 'Repas : ' + e.name, e => e.date],
   trans: ['Transport', t => num(t.price), t => `Transport : ${t.from || ''} → ${t.to || ''}`, t => t.date],
-  tick: [k => k.kind === 'parking' ? 'Transport' : 'Billets / Parcs', tickRaw, k => 'Billet : ' + k.name + (k.park ? ' (' + k.park + ')' : ''), k => k.from]
+  tick: [k => k.kind === 'parking' ? 'Transport' : 'Billets / Parcs', tickRaw, k => 'Billet : ' + k.name + (tParks(k).length ? ' (' + tParks(k).join(' + ') + ')' : ''), k => k.from]
 };
 function budgetFor(k, it, create) {
   const t = T(); let b = t.c.budget.find(x => x.src === it.id); if (!b && !create) return false;
@@ -337,7 +423,7 @@ const RES = {
   stay: {need: 'À réserver', done: ['Réservé'], verb: 'Réserver'}, eat: {need: 'À réserver', done: ['Réservé'], verb: 'Réserver'},
   trans: {need: 'À réserver', done: ['Réservé', 'Payé'], verb: 'Réserver'}, tick: {need: 'À acheter', done: ['Acheté'], verb: 'Acheter'}
 };
-const resLabel = (k, it) => RES[k].verb + ' : ' + (k === 'trans' ? `${TICON[it.mode] || ''} ${it.from || '?'} → ${it.to || '?'}` : k === 'stay' ? 'hébergement ' + it.name : k === 'eat' ? 'repas ' + it.name : it.name + (it.park ? ' (' + it.park + ')' : ''));
+const resLabel = (k, it) => RES[k].verb + ' : ' + (k === 'trans' ? `${TICON[it.mode] || ''} ${it.from || '?'} → ${it.to || '?'}` : k === 'stay' ? 'hébergement ' + it.name : k === 'eat' ? 'repas ' + it.name : it.name + (tParks(it).length ? ' (' + tParks(it).join(' + ') + ')' : ''));
 const todoOf = id => C('todo').find(x => x.src === id);
 function todoFor(k, it, prev, force) {
   const cfg = RES[k]; if (!cfg) return; const t = T(); let td = todoOf(it.id);
@@ -379,6 +465,7 @@ function upsert(k, it) {
 function removeItem(k, id) {
   const t = T(); t.c[k] = t.c[k].filter(x => x.id !== id); t.del[id] = now();
   KEYS.forEach(kk => { const gone = t.c[kk].filter(x => x.src === id); gone.forEach(x => t.del[x.id] = now()); t.c[kk] = t.c[kk].filter(x => x.src !== id); });
+  ['media', 'prog'].forEach(kk => t.c[kk].forEach(x => { if (x.stayId === id) { x.stayId = ''; x._u = now(); } if (x.attrId === id) { x.attrId = ''; x._u = now(); } }));
   persist(); render();
 }
 function touchItem(k, id, patch) {
@@ -540,7 +627,7 @@ const COL = {
   prog: {label: 'Programme', def: () => ({kind: 'attraction', done: false}), fields: [
     {k: 'date', l: 'Date', t: 'date'}, {k: 'time', l: 'Début', t: 'time'}, {k: 'end', l: 'Fin', t: 'time'},
     {k: 'kind', l: 'Type', t: 'select', o: KINDS}, {k: 'title', l: 'Titre', t: 'text', req: 1, w: 2},
-    {k: 'park', l: 'Parc / lieu', t: 'text', list: 'dl-parks'}, {k: 'attrId', l: 'Attraction liée', t: 'attr'},
+    {k: 'park', l: 'Parc / lieu', t: 'park', soft: 1}, {k: 'attrId', l: 'Attraction liée', t: 'attr'},
     {k: 'stayId', l: 'Hébergement / repas lié', t: 'stay'}, {k: 'tz', l: 'Fuseau des heures saisies (vide = fuseau du voyage)', t: 'tz'},
     {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
   budget: {label: 'Ligne de budget', def: () => ({cat: 'Billets / Parcs', basis: 'groupe', qty: 1, cur: baseCur()}), fields: [
@@ -556,7 +643,7 @@ const COL = {
     {k: 'price', l: 'Prix estimé (total groupe)', t: 'number', num: 1}, {k: 'cur', l: 'Devise du prix', t: 'cur'}, {k: 'bookBy', l: 'À réserver avant le', t: 'date'}, {k: 'ref', l: 'Référence / n° de réservation', t: 'text'}, {k: 'link', l: 'Lien (billet, horaires…)', t: 'url'},
     {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
   places: {label: 'Lieu', def: () => ({type: 'autre'}), fields: [
-    {k: 'name', l: 'Nom', t: 'text', req: 1, w: 2}, {k: 'type', l: 'Type', t: 'select', o: PTYPES}, {k: 'day', l: 'Jour', t: 'date'},
+    {k: 'name', l: 'Nom', t: 'text', req: 1, w: 2}, {k: 'type', l: 'Type', t: 'select', o: PTYPES.filter(x => x[0] !== 'parc')}, {k: 'day', l: 'Jour', t: 'date'},
     {k: 'time', l: 'Heure de passage', t: 'time'}, {k: 'address', l: 'Adresse', t: 'text'},
     {k: 'lat', l: 'Latitude', t: 'number', num: 1, keep: 1}, {k: 'lng', l: 'Longitude', t: 'number', num: 1, keep: 1}, {k: '_geo', t: 'geo'},
     {k: 'url', l: 'Lien', t: 'url', w: 2}, {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
@@ -564,7 +651,7 @@ const COL = {
     {k: 'text', l: 'Tâche', t: 'text', req: 1, w: 2}, {k: 'cat', l: 'Catégorie', t: 'select', o: TCATS}, {k: 'prio', l: 'Priorité', t: 'select', o: [['1', '🔴 Haute'], ['2', '🟠 Normale'], ['3', '⚪ Basse']]},
     {k: 'owner', l: 'Responsable', t: 'text'}, {k: 'due', l: 'Échéance', t: 'date'}, {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
   attr: {label: 'Attraction', def: () => ({type: 'coaster', thrill: 3, prio: 'want', status: 'À faire', rank: Math.max(0, ...C('attr').map(a => a.rank || 0)) + 1}), fields: [
-    {k: 'name', l: 'Nom', t: 'text', req: 1, w: 2}, {k: 'park', l: 'Parc', t: 'text', list: 'dl-parks'}, {k: 'type', l: 'Type', t: 'select', o: ATYPES},
+    {k: 'name', l: 'Nom', t: 'text', req: 1, w: 2}, {k: 'park', l: 'Parc', t: 'park'}, {k: 'type', l: 'Type', t: 'select', o: ATYPES},
     {k: 'thrill', l: 'Intensité', t: 'select', o: THRILL, num: 1}, {k: 'prio', l: 'Priorité', t: 'select', o: APRIO},
     {k: 'status', l: 'Statut', t: 'select', o: ASTAT}, {k: 'rank', l: 'Rang (classement perso)', t: 'number', num: 1},
     {k: 'myRating', l: 'Ma note /5 (après essai)', t: 'number', num: 1}, {k: 'maker', l: 'Constructeur', t: 'text'},
@@ -577,7 +664,7 @@ const COL = {
     {k: 'checkin', l: 'Arrivée (date)', t: 'date'}, {k: 'checkout', l: 'Départ (date)', t: 'date'},
     {k: 'checkinTime', l: 'Heure d\'arrivée', t: 'time'}, {k: 'checkoutTime', l: 'Heure de départ', t: 'time'},
     {k: 'price', l: 'Prix estimé du séjour (total groupe)', t: 'number', num: 1}, {k: 'cur', l: 'Devise du prix', t: 'cur'}, {k: 'bookBy', l: 'À réserver avant le', t: 'date'}, {k: 'breakfast', l: 'Petit-déjeuner', t: 'select', o: [['', '—'], ['Inclus', 'Inclus'], ['En option', 'En option'], ['Non', 'Non']]},
-    {k: 'park', l: 'Parc le plus proche', t: 'text', list: 'dl-parks'}, {k: 'dist', l: 'Distance / temps vers le parc', t: 'text'},
+    {k: 'park', l: 'Parc le plus proche', t: 'park'}, {k: 'dist', l: 'Distance / temps vers le parc', t: 'text'},
     {k: 'address', l: 'Adresse', t: 'text', w: 2}, {k: 'lat', l: 'Latitude', t: 'number', num: 1}, {k: 'lng', l: 'Longitude', t: 'number', num: 1}, {k: '_geo', t: 'geo'},
     {k: 'ref', l: 'N° de réservation', t: 'text'}, {k: 'link', l: 'Lien (site, réservation)', t: 'url'},
     {k: 'cancel', l: 'Conditions d\'annulation', t: 'text', w: 2}, {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
@@ -585,14 +672,16 @@ const COL = {
     {k: 'name', l: 'Nom', t: 'text', req: 1, w: 2}, {k: 'type', l: 'Type', t: 'select', o: ETYPES}, {k: 'status', l: 'Statut', t: 'select', o: RSTAT},
     {k: 'date', l: 'Date', t: 'date'}, {k: 'time', l: 'Heure', t: 'time'},
     {k: 'pricePP', l: 'Prix estimé par personne', t: 'number', num: 1}, {k: 'cur', l: 'Devise du prix', t: 'cur'}, {k: 'bookBy', l: 'À réserver avant le', t: 'date'}, {k: 'ppl', l: 'Nombre de personnes (vide = tous)', t: 'number', num: 1},
-    {k: 'park', l: 'Parc / lieu', t: 'text', list: 'dl-parks'}, {k: 'cuisine', l: 'Cuisine / spécialité', t: 'text'},
+    {k: 'park', l: 'Parc / lieu', t: 'park', soft: 1}, {k: 'cuisine', l: 'Cuisine / spécialité', t: 'text'},
     {k: 'address', l: 'Adresse', t: 'text', w: 2}, {k: 'lat', l: 'Latitude', t: 'number', num: 1}, {k: 'lng', l: 'Longitude', t: 'number', num: 1}, {k: '_geo', t: 'geo'},
     {k: 'ref', l: 'N° de réservation', t: 'text'}, {k: 'link', l: 'Lien (menu, réservation)', t: 'url'},
     {k: 'notes', l: 'Notes (allergies, horaires…)', t: 'textarea', w: 2}]},
   tick: {label: 'Billet / forfait', def: () => ({kind: 'entree', status: 'Idée', qty: nPeople(), cur: T().lcur || baseCur()}), fields: [
-    {k: 'name', l: 'Nom (ex. Billet 2 jours, Photopass+, casier…)', t: 'text', req: 1, w: 2}, {k: 'kind', l: 'Type', t: 'select', o: TKINDS}, {k: 'park', l: 'Parc', t: 'text', list: 'dl-parks'},
+    {k: 'name', l: 'Nom (ex. Billet 2 jours, Photopass+, casier…)', t: 'text', req: 1, w: 2}, {k: 'kind', l: 'Type', t: 'select', o: TKINDS},
+    {k: 'parks', l: 'Parc(s) couvert(s) par ce billet', t: 'parks', hint: 'Cochez tous les parcs inclus (billet multi-parcs). Aucun coché = valable partout / non précisé.'},
     {k: 'status', l: 'Statut', t: 'select', o: TKSTAT}, {k: 'bookBy', l: 'À acheter avant le', t: 'date'},
     {k: 'from', l: 'Valable à partir du', t: 'date'}, {k: 'to', l: 'Jusqu\'au (vide = 1 jour)', t: 'date'},
+    {k: 'nDays', l: 'Nombre de jours d\'entrée inclus (vide = tous les jours de la période)', t: 'number', num: 1, w: 2}, {k: 'hopper', l: 'Park Hopper : plusieurs parcs le même jour', t: 'check'},
     {k: 'qty', l: 'Quantité (nombre de billets)', t: 'number', num: 1}, {k: 'price', l: 'Prix unitaire estimé', t: 'number', num: 1}, {k: 'cur', l: 'Devise du prix', t: 'cur'},
     {k: 'ref', l: 'N° de commande / référence', t: 'text'}, {k: 'link', l: 'Lien (achat, e-billet)', t: 'url', w: 2},
     {k: 'notes', l: 'Conditions / notes (échange, remboursement, heure d\'entrée…)', t: 'textarea', w: 2}]},
@@ -604,12 +693,17 @@ const COL = {
   media: {label: 'Photo / document', def: () => ({kind: 'lien'}), fields: [
     {k: 'title', l: 'Titre', t: 'text', req: 1, w: 2}, {k: 'kind', l: 'Type', t: 'select', o: [['photo', '🖼️ Photo'], ['video', '🎬 Vidéo'], ['billet', '🎫 Billet'], ['resa', '📑 Réservation'], ['doc', '📄 Document'], ['lien', '🔗 Lien']]},
     {k: 'date', l: 'Date', t: 'date'}, {k: 'url', l: 'Lien (Drive, OneDrive, SharePoint, URL d\'image…)', t: 'url', w: 2},
-    {k: 'attrId', l: 'Attraction liée', t: 'attr'}, {k: 'notes', l: 'Notes', t: 'textarea'}]},
+    {k: 'attrId', l: 'Attraction liée', t: 'attr'}, {k: 'stayId', l: 'Hébergement / restaurant lié', t: 'stay'}, {k: 'notes', l: 'Notes', t: 'textarea', w: 2}]},
 };
 function fieldHTML(f, v) {
   if (f.t === 'geo') return `<div class="fld w2"><button type="button" class="btn sm" data-act="geo-fill">📍 Trouver les coordonnées depuis l'adresse (ou le nom)</button></div>`;
   const id = 'f_' + f.k, val = v ?? ''; let inp;
+  if (f.t === 'parks') {
+    const sel = Array.isArray(v) ? v : []; const reg = parksList(), all = [...reg, ...sel.filter(x => !reg.includes(x))];
+    return `<div class="fld w2"><span>${esc(f.l)}</span><div class="pchk">${all.map(n => `<label class="pc"><input type="checkbox" name="${f.k}__cb" value="${esc(n)}"${sel.includes(n) ? ' checked' : ''}> ${esc(n)}</label>`).join('') || '<span class="mut small" style="font-weight:400">Aucun parc enregistré pour l\'instant</span>'}</div><input type="text" name="${f.k}__new" placeholder="Autres parcs à ajouter (séparés par des virgules) — créés dans l'onglet Parcs"><span class="small" style="font-weight:400">${esc(f.hint || '')}</span></div>`;
+  }
   if (f.t === 'cur') { const cur = val || (f.blank ? '' : (T() ? baseCur() : 'EUR')); inp = `<select id="${id}" name="${f.k}">${f.blank ? '<option value="">—</option>' : ''}${[...new Set([...CURS, cur].filter(Boolean))].map(c => `<option${c === cur ? ' selected' : ''}>${c}</option>`).join('')}</select>`; }
+  else if (f.t === 'park') inp = `<input id="${id}" name="${f.k}" type="text" value="${esc(val)}" list="dl-parks" placeholder="${f.soft ? 'Parc ou lieu' : 'Choisir ou saisir un parc'}">`;
   else if (f.t === 'tz') inp = `<input id="${id}" name="${f.k}" type="text" value="${esc(val)}" list="dl-tz" placeholder="${esc(f.ph || 'ex. America/New_York')}">`;
   else if (f.t === 'textarea') inp = `<textarea id="${id}" name="${f.k}" rows="3">${esc(val)}</textarea>`;
   else if (f.t === 'select' || f.t === 'attr' || f.t === 'stay') {
@@ -622,6 +716,7 @@ function fieldHTML(f, v) {
 function readForm(form, fields, base) {
   const it = {...base};
   fields.forEach(f => {
+    if (f.t === 'parks') { const cb = [...form.querySelectorAll(`input[name="${f.k}__cb"]:checked`)].map(x => x.value); const nw = ((form.elements[f.k + '__new'] || {}).value || '').split(',').map(x => x.trim()).filter(Boolean); it[f.k] = [...new Set([...cb, ...nw])]; return; }
     const el = form.elements[f.k]; if (!el) return;
     if (f.t === 'check') it[f.k] = el.checked;
     else if (f.num) it[f.k] = el.value === '' ? '' : parseFloat(el.value);
@@ -635,24 +730,34 @@ function editItem(k, id, defaults = {}) {
   openModal({
     title: (ex ? 'Modifier — ' : 'Ajouter — ') + cfg.label, wide: true,
     html: parkDL() + tzDL() + `<div class="fgrid">${cfg.fields.map(f => fieldHTML(f, it[f.k])).join('')}</div>`,
-    onSubmit: f => { const n = readForm(f, cfg.fields, it); const bad = cfg.fields.find(x => x.t === 'tz' && n[x.k] && !validTz(n[x.k])); if (bad) { toast('Fuseau horaire inconnu : « ' + n[bad.k] + ' » (format : Continent/Ville)', 4000); return false; } upsert(k, n); },
-    onDelete: ex ? () => removeItem(k, ex.id) : null
+    onSubmit: f => {
+      const n = readForm(f, cfg.fields, it); const bad = cfg.fields.find(x => x.t === 'tz' && n[x.k] && !validTz(n[x.k])); if (bad) { toast('Fuseau horaire inconnu : « ' + n[bad.k] + ' » (format : Continent/Ville)', 4000); return false; }
+      if (k === 'park') {
+        const dup = C('park').find(x => x.id !== n.id && parkSim(x.name, n.name) === 2); if (dup) { toast(`Le parc « ${dup.name} » existe déjà : utilisez « 🔀 Fusionner » dans l'onglet Parcs.`, 5000); return false; }
+        if (ex && ex.name !== n.name) { const c = renamePark(T(), ex.name, n.name); if (c) toast(`${c} référence(s) mise(s) à jour avec le nouveau nom`, 3000); }
+      } else cfg.fields.forEach(x => { if (x.t === 'park') n[x.k] = resolvePark(n[x.k], {create: !x.soft}); else if (x.t === 'parks') n[x.k] = [...new Set((n[x.k] || []).map(y => resolvePark(y)).filter(Boolean))]; });
+      upsert(k, n);
+    },
+    onDelete: ex ? (k === 'park' ? () => deletePark(ex) : () => removeItem(k, ex.id)) : null
   });
 }
 const TFIELDS = [
   {k: 'name', l: 'Nom du voyage', t: 'text', req: 1, w: 2}, {k: 'start', l: 'Début', t: 'date'}, {k: 'end', l: 'Fin', t: 'date'},
   {k: 'cur', l: 'Devise de consultation (budget, totaux)', t: 'cur'}, {k: 'lcur', l: 'Devise locale sur place (optionnelle)', t: 'cur', blank: 1}, {k: 'target', l: 'Budget cible (dans la devise de consultation)', t: 'number', num: 1},
   {k: 'htz', l: 'Fuseau de départ (domicile)', t: 'tz'}, {k: 'tz', l: 'Fuseau sur place (heure de consultation)', t: 'tz', ph: 'ex. America/New_York'},
-  {k: 'people', l: 'Participants (séparés par des virgules)', t: 'text', w: 2}, {k: 'parks', l: 'Parcs visés (séparés par des virgules)', t: 'text', w: 2},
+  {k: 'people', l: 'Participants (séparés par des virgules)', t: 'text', w: 2},
   {k: 'notes', l: 'Notes générales', t: 'textarea', w: 2}];
 function editTrip(isNew) {
   const ex = isNew ? newTrip({name: ''}) : T();
   openModal({title: isNew ? 'Nouveau voyage' : 'Modifier le voyage', wide: true,
-    html: tzDL() + `<div class="fgrid">${TFIELDS.map(f => fieldHTML(f, ex[f.k])).join('')}</div><div class="small mut" style="margin-top:8px">Les heures du programme s'affichent dans le fuseau « sur place ». Les montants sont saisis dans leur devise et affichés dans la devise de consultation (taux : onglet Budget).</div>`,
+    html: tzDL() + `<div class="fgrid">${TFIELDS.map(f => fieldHTML(f, ex[f.k])).join('')}</div>
+    <div class="fld" style="margin-top:10px"><span>Parcs du voyage</span><div>${(isNew ? [] : parksList()).map(n => `<span class="chip">🎢 ${esc(n)}</span>`).join('') || '<span class="mut small" style="font-weight:400">aucun pour l\'instant</span>'}</div><input type="text" name="newParks" placeholder="Ajouter des parcs (séparés par des virgules)"><span class="small" style="font-weight:400">Une seule liste de parcs pour tout le dashboard : elle se gère dans l'onglet « Parcs ». Un nom proche d'un parc existant est proposé en fusion.</span></div>
+    <div class="small mut" style="margin-top:8px">Les heures du programme s'affichent dans le fuseau « sur place ». Les montants sont saisis dans leur devise et affichés dans la devise de consultation (taux : onglet Budget).</div>`,
     onSubmit: f => {
       const n = readForm(f, TFIELDS, ex); const bad = TFIELDS.find(x => x.t === 'tz' && n[x.k] && !validTz(n[x.k])); if (bad) { toast('Fuseau horaire inconnu : « ' + n[bad.k] + ' »', 4000); return false; } n._m = now(); n._u = now();
       if (isNew) { DB.trips.push(n); UI.tripId = n.id; delete DB.del[n.id]; }
       else { const i = DB.trips.findIndex(t => t.id === n.id); DB.trips[i] = n; }
+      (f.elements.newParks.value || '').split(',').map(x => x.trim()).filter(Boolean).forEach(nm => resolvePark(nm));
       persist(); renderShell(); render(); if (missingRates().length) ensureRates();
     },
     onDelete: isNew ? null : () => { const t = T(); DB.trips = DB.trips.filter(x => x.id !== t.id); DB.del[t.id] = now(); persist(); ensureTrip(); renderShell(); render(); }
@@ -699,7 +804,7 @@ function vOverview(m) {
   <div class="card hero" style="margin-bottom:12px"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
     <div class="grow"><h2>${esc(t.name)}</h2><div class="mut">${t.start ? fmtDate(t.start, {day: 'numeric', month: 'long', year: 'numeric'}) : 'Dates à définir'}${t.end ? ' → ' + fmtDate(t.end, {day: 'numeric', month: 'long', year: 'numeric'}) : ''}${nbDays ? ` · ${nbDays} jour${nbDays > 1 ? 's' : ''}` : ''}${peopleArr().length ? ` · ${peopleArr().length} participant${peopleArr().length > 1 ? 's' : ''}` : ''}</div>
     ${tripTz() ? `<div style="margin-top:4px" class="small">🕒 Heure locale : ${esc(tzCity(tripTz()))}${t.htz && validTz(t.htz) && t.htz !== tripTz() ? ` (${tzDelta(t.htz, tripTz(), t.start || todayStr()) > 0 ? '+' : '−'}${Math.abs(tzDelta(t.htz, tripTz(), t.start || todayStr()))} h vs ${esc(tzCity(t.htz))})` : ''}${t.lcur && t.lcur !== t.cur ? ` · 💱 ${esc(t.lcur)} sur place` : ''}</div>` : ''}
-    ${t.parks ? `<div style="margin-top:6px">🎢 ${esc(t.parks)}</div>` : ''}${t.notes ? `<div class="small" style="margin-top:6px;opacity:.9;white-space:pre-wrap">${esc(t.notes)}</div>` : ''}</div>
+    ${parksList().length ? `<div style="margin-top:6px">🎢 ${esc(parksList().join(', '))}</div>` : ''}${t.notes ? `<div class="small" style="margin-top:6px;opacity:.9;white-space:pre-wrap">${esc(t.notes)}</div>` : ''}</div>
     ${cd ? `<div style="text-align:right"><div class="cd">${cd}</div><div class="mut">${cdl}</div></div>` : ''}</div></div>
   ${missingRates().length ? `<div class="card" style="margin-bottom:12px;border-color:var(--warn)">⚠️ Taux de change manquant pour <b>${missingRates().join(', ')}</b> : les montants concernés sont comptés 1 pour 1. <button class="btn sm" data-act="fx-refresh">🔄 Actualiser</button></div>` : ''}
   <div class="grid g4" style="margin-bottom:12px">
@@ -716,7 +821,7 @@ function vOverview(m) {
   <div class="grid g2">
     <div class="card"><h3>⏭️ Prochaines étapes</h3>${upcoming.length ? upcoming.map(p => { const e = pEff(p); return `<div class="row"><div class="tm">${e.date ? fmtDate(e.date, {day: 'numeric', month: 'short'}) : ''}<br>${esc(e.time || '')}</div><div class="ic">${pIcon(p)}</div><div class="grow"><div class="tt">${esc(p.title)}</div><div class="small mut">${esc(p.park || '')}</div></div></div>`; }).join('') : '<div class="mut">Rien de planifié.</div>'}</div>
     <div class="card"><h3>✅ À faire en priorité</h3>${todos.length ? todos.map(x => `<div class="row"><input type="checkbox" data-act="todo-toggle" data-id="${x.id}"><div class="grow"><div class="tt">${esc(x.text)}</div><div class="small mut">${esc(x.cat || '')}${x.due ? ' · ' + fmtDate(x.due) : ''}</div></div></div>`).join('') : '<div class="mut">Tout est fait 🎉</div>'}</div>
-    <div class="card"><h3>⭐ Incontournables restantes</h3>${musts.length ? musts.map(a => `<div class="row"><div class="ic">${AICON[a.type] || '⭐'}</div><div class="grow"><div class="tt">${esc(a.name)}</div><div class="small mut">${esc(a.park || '')} · ${'🔥'.repeat(a.thrill || 1)}</div></div></div>`).join('') : '<div class="mut">Aucune attraction marquée « Incontournable ».</div>'}</div>
+    <div class="card"><h3>⭐ Incontournables restantes</h3>${musts.length ? musts.map(a => `<div class="row"><div class="ic">${AICON[a.type] || '⭐'}</div><div class="grow"><div class="tt">${esc(a.name)}</div><div class="small mut">${esc(a.park || '')}${a.thrill ? ' · ' + '🔥'.repeat(a.thrill) : ''}</div></div></div>`).join('') : '<div class="mut">Aucune attraction marquée « Incontournable ».</div>'}</div>
   </div>
   ${!c.prog.length && !c.attr.length ? `<div style="margin-top:12px">${emptyBox('Voyage vide. Commencez par ajouter des attractions ou des journées au programme.')}</div>` : ''}`;
 }
@@ -755,7 +860,7 @@ function progRow(p, e) {
   const sy = p.stayId ? (C('stay').find(x => x.id === p.stayId) || C('eat').find(x => x.id === p.stayId)) : null;
   const z = zOf(p.tz);
   return `<div class="row ${p.done ? 'done' : ''}"><div class="tm">${esc(e.time || '')}${e.end ? '<br>' + esc(e.end) : ''}</div><div class="ic">${pIcon(p)}</div>
-  <div class="grow"><div class="tt">${esc(p.title)}</div><div class="small mut">${esc(p.park || '')}${e.shifted && p.time ? ` · 🕒 saisi ${esc(p.time)}${p.end ? '–' + esc(p.end) : ''} (${esc(tzCity(z))})` : ''}</div>${a ? `<span class="chip">🎢 ${esc(a.name)} ${'🔥'.repeat(a.thrill || 1)}</span>` : ''}${sy ? `<span class="chip g">${C('stay').some(x => x.id === sy.id) ? '🏨' : '🍽️'} ${esc(sy.name)}</span>` : ''}${p.src ? '<span class="chip n" title="Synchronisé avec le transport : modifiez-le dans l\'onglet Transports">🔗 transport</span>' : ''}${p.notes ? `<div class="small mut" style="white-space:pre-wrap">${esc(p.notes)}</div>` : ''}</div>
+  <div class="grow"><div class="tt">${esc(p.title)}</div><div class="small mut">${esc(p.park || '')}${e.shifted && p.time ? ` · 🕒 saisi ${esc(p.time)}${p.end ? '–' + esc(p.end) : ''} (${esc(tzCity(z))})` : ''}</div>${a ? `<span class="chip">🎢 ${esc(a.name)}${a.thrill ? ' ' + '🔥'.repeat(a.thrill) : ''}</span>` : ''}${sy ? `<span class="chip g">${C('stay').some(x => x.id === sy.id) ? '🏨' : '🍽️'} ${esc(sy.name)}</span>` : ''}${p.src ? '<span class="chip n" title="Synchronisé avec le transport : modifiez-le dans l\'onglet Transports">🔗 transport</span>' : ''}${p.notes ? `<div class="small mut" style="white-space:pre-wrap">${esc(p.notes)}</div>` : ''}</div>
   <div class="acts"><input type="checkbox" data-act="prog-toggle" data-id="${p.id}" ${p.done ? 'checked' : ''} title="Fait"><button class="ib" data-act="edit" data-col="prog" data-id="${p.id}" title="Modifier">✏️</button></div></div>`;
 }
 function compressLogo(file, max = 240) {
@@ -767,14 +872,14 @@ function compressLogo(file, max = 240) {
 }
 function editDayMeta(d) {
   const t = T(); const meta = t.dayMeta[d] || {}; const logo = dayLogo(d);
-  const F = [{k: 'title', l: 'Titre de la journée', t: 'text', w: 2}, {k: 'park', l: 'Parc du jour', t: 'text', list: 'dl-parks'}, {k: 'hours', l: 'Horaires du parc (ex. 10:00–19:00)', t: 'text'},
+  const F = [{k: 'title', l: 'Titre de la journée', t: 'text', w: 2}, {k: 'park', l: 'Parc du jour', t: 'park'}, {k: 'hours', l: 'Horaires du parc (ex. 10:00–19:00)', t: 'text'},
     {k: 'weather', l: 'Météo', t: 'text', w: 2}, {k: 'notes', l: 'Description générale de la journée (objectif, ambiance, conseils, plan B…)', t: 'textarea', w: 2}];
   openModal({title: 'Journée du ' + fmtDate(d, {day: 'numeric', month: 'long'}), wide: true,
     html: parkDL() + `<div class="fgrid">${F.map(f => fieldHTML(f, meta[f.k])).join('')}
     <div class="fld w2"><span>Logo du parc (image : PNG, JPG, SVG…)</span><div style="display:flex;gap:10px;align-items:center">${logo ? `<img class="dlogo" src="${esc(logo)}" alt="">` : '<span class="mut small">aucun logo</span>'}<input type="file" name="logoFile" accept="image/*" style="flex:1"></div>
     <span class="small mut" style="font-weight:400">Si un parc est indiqué, le logo est enregistré sur la fiche du parc et réutilisé pour tous les jours de ce parc.</span>${meta.logo ? '<label style="font-weight:400"><input type="checkbox" name="rmLogo"> Retirer le logo propre à ce jour</label>' : ''}</div></div>`,
     onSubmit: async f => {
-      const mm = readForm(f, F, {...meta}); const file = f.elements.logoFile.files[0]; let pk = null;
+      const mm = readForm(f, F, {...meta}); if (mm.park) mm.park = resolvePark(mm.park); const file = f.elements.logoFile.files[0]; let pk = null;
       if (file) { try { const data = await compressLogo(file); if (mm.park) { pk = C('park').find(x => x.name === mm.park) || {id: uid(), name: mm.park, prices: []}; pk.logo = data; } else mm.logo = data; } catch (e) { toast(e.message); return false; } }
       if (f.elements.rmLogo && f.elements.rmLogo.checked) mm.logo = '';
       t.dayMeta[d] = mm; t._m = now(); if (pk) upsert('park', pk); else { persist(); render(); }
@@ -856,26 +961,41 @@ function vTodo(m) {
 
 /* ---------- Billets & forfaits ---------- */
 const budgetBtn = (col, x) => inBudget(x.id) ? '<span class="chip g">🔗 au budget</span>' : `<button class="btn sm" data-act="link-budget" data-col="${col}" data-id="${x.id}">→ Budget</button>`;
-const parkDaysOf = name => allDates().filter(d => (T().dayMeta[d] || {}).park === name);
-function ticketCoverage() {
-  const days = allDates().filter(d => (T().dayMeta[d] || {}).park); if (!days.length) return [];
-  return days.map(d => { const park = T().dayMeta[d].park;
-    const ok = C('tick').filter(k => ['entree', 'forfait'].includes(k.kind) && k.status !== 'Annulé' && (!k.park || k.park === park) && k.from && k.from <= d && d <= (k.to || k.from));
-    return {d, park, state: ok.some(k => k.status === 'Acheté') ? 'ok' : ok.length ? 'plan' : 'none', tickets: ok}; });
+const parkDaysOf = name => allDates().filter(d => dayParks(d).includes(name));
+/* Couverture : pour chaque (jour, parc), cherche un billet valable. Un billet peut couvrir plusieurs parcs, une période,
+   un nombre limité de jours d'entrée (nDays) et, s'il est « Park Hopper », plusieurs parcs le même jour. */
+function coverage() {
+  const tk = C('tick').filter(k => ['entree', 'forfait'].includes(k.kind) && k.status !== 'Annulé');
+  const rank = k => k.status === 'Acheté' ? 0 : k.status === 'À acheter' ? 1 : 2;
+  const usage = {}; tk.forEach(k => usage[k.id] = new Set()); const rows = [];
+  allDates().forEach(d => {
+    const ps = dayParks(d); if (!ps.length) return; const today = new Map();
+    const cands = tk.filter(k => (k.from || '0000') <= d && d <= (k.to || k.from || '9999')).sort((a, b) => rank(a) - rank(b));
+    ps.forEach(p => {
+      const match = cands.filter(k => { const tp = tParks(k); return !tp.length || tp.includes(p); });
+      const free = match.filter(k => (usage[k.id].has(d) || !num(k.nDays) || usage[k.id].size < num(k.nDays)) && (k.hopper || !today.has(k.id) || today.get(k.id).has(p)));
+      const k = free[0];
+      if (k) { usage[k.id].add(d); if (!today.has(k.id)) today.set(k.id, new Set()); today.get(k.id).add(p); }
+      rows.push({d, park: p, ticket: k || null, state: k ? (k.status === 'Acheté' ? 'ok' : 'plan') : 'none', full: !k && match.length > 0});
+    });
+  });
+  return {rows, usage};
 }
+const dShort = d => fmtDate(d, {day: 'numeric', month: 'short'});
 function vTick(m) {
-  const l = [...C('tick')].sort((a, b) => (a.park || '~').localeCompare(b.park || '~') || (a.from || '9999').localeCompare(b.from || '9999') || a.name.localeCompare(b.name));
+  const l = [...C('tick')].sort((a, b) => (tParks(a)[0] || '~').localeCompare(tParks(b)[0] || '~') || (a.from || '9999').localeCompare(b.from || '9999') || a.name.localeCompare(b.name));
   const live = l.filter(k => k.status !== 'Annulé'), tot = live.reduce((x, k) => x + toBase(tickRaw(k), k.cur), 0), bought = live.filter(k => k.status === 'Acheté').reduce((x, k) => x + toBase(tickRaw(k), k.cur), 0);
-  const cov = ticketCoverage(), parks = [...new Set(l.map(k => k.park || ''))];
+  const cv = coverage(), labels = [...new Set(l.map(k => tParks(k).join(' + ')))];
   m.innerHTML = `<div class="toolbar"><h2>Billets & forfaits</h2><span class="chip n">Total estimé : ${money(tot)}</span><span class="chip g">Déjà acheté : ${money(bought)}</span><span class="sp"></span><button class="btn pri" data-act="add" data-col="tick">＋ Ajouter un billet / option</button></div>
-  <div class="small mut" style="margin:-6px 0 10px">Entrées, forfaits multi-jours, Photopass, casiers, coupe-file, parking… « À acheter » crée automatiquement une tâche dans la ToDo ; passer en « Acheté » la coche. Les prix de référence d'un parc (onglet Parcs) peuvent y être transformés en lignes.</div>
-  <div class="card" style="margin-bottom:12px"><h3>🗓️ Couverture des jours de parc</h3>${cov.length ? `<div class="tw"><table><tr><th>Jour</th><th>Parc</th><th>Billet d'entrée</th></tr>${cov.map(c => `<tr><td>${fmtDate(c.d)}</td><td>${esc(c.park)}</td><td>${c.state === 'ok' ? '<span class="chip g">✔ acheté</span>' : c.state === 'plan' ? '<span class="chip w">🟡 prévu, non acheté</span>' : '<span class="chip r">⚠️ aucun billet</span>'} ${c.tickets.map(k => `<span class="small mut">${esc(k.name)}</span>`).join(', ')}</td></tr>`).join('')}</table></div>` : '<div class="mut small">Indiquez le parc de chaque journée (Programme → « Description du jour ») pour vérifier que chaque jour de parc est couvert par un billet valide.</div>'}</div>
-  ${l.length ? parks.map(pk => `<h3 style="margin:14px 0 6px">${pk ? '🎢 ' + esc(pk) : 'Sans parc'}</h3>` + l.filter(k => (k.park || '') === pk).map(k => `<div class="card" style="margin-bottom:10px;${k.status === 'Annulé' ? 'opacity:.55' : ''}"><div class="row" style="border:0;padding:0"><div class="ic" style="font-size:26px;width:36px">${TKICON[k.kind] || '🎫'}</div>
+  <div class="small mut" style="margin:-6px 0 10px">Un billet peut couvrir <b>plusieurs parcs</b> (cochez-les tous) et plusieurs jours, avec un nombre de jours d'entrée limité et l'option Park Hopper. « À acheter » crée une tâche dans la ToDo ; « Acheté » la coche.</div>
+  <div class="card" style="margin-bottom:12px"><h3>🗓️ Couverture des jours de parc</h3>${cv.rows.length ? `<div class="tw"><table><tr><th>Jour</th><th>Parc</th><th>Billet d'entrée</th></tr>${cv.rows.map(c => `<tr><td>${fmtDate(c.d)}</td><td>${esc(c.park)}</td><td>${c.state === 'ok' ? '<span class="chip g">✔ acheté</span>' : c.state === 'plan' ? '<span class="chip w">🟡 prévu, non acheté</span>' : `<span class="chip r">${c.full ? '⚠️ jours du billet épuisés' : '⚠️ aucun billet'}</span>`} ${c.ticket ? `<span class="small mut">${esc(c.ticket.name)}</span>` : ''}</td></tr>`).join('')}</table></div>` : '<div class="mut small">Indiquez le parc de chaque journée (Programme → « Description du jour ») pour vérifier que chaque jour de parc est couvert par un billet valide.</div>'}</div>
+  ${l.length ? labels.map(lb => `<h3 style="margin:14px 0 6px">${lb ? '🎢 ' + esc(lb) : 'Sans parc précisé'}</h3>` + l.filter(k => tParks(k).join(' + ') === lb).map(k => { const used = [...(cv.usage[k.id] || [])].sort(), nd = num(k.nDays); return `<div class="card" style="margin-bottom:10px;${k.status === 'Annulé' ? 'opacity:.55' : ''}"><div class="row" style="border:0;padding:0"><div class="ic" style="font-size:26px;width:36px">${TKICON[k.kind] || '🎫'}</div>
     <div class="grow"><div class="tt" style="font-size:15px">${esc(k.name)} <span class="chip ${k.status === 'Acheté' ? 'g' : k.status === 'Annulé' ? 'r' : k.status === 'À acheter' ? 'w' : 'n'}">${esc(k.status)}</span>${bookChip(k)}</div>
     <div class="small mut">${esc(lab(TKINDS, k.kind))}${k.from ? ' · 📅 ' + fmtDate(k.from) + (k.to && k.to !== k.from ? ' → ' + fmtDate(k.to) : '') : ''}</div>
+    <div style="margin-top:3px">${tParks(k).map(p => `<span class="chip n">🎢 ${esc(p)}</span>`).join('')}${k.hopper ? '<span class="chip">🔀 Park Hopper</span>' : ''}${nd ? `<span class="chip n">${nd} jour${nd > 1 ? 's' : ''} d'entrée</span>` : ''}${['entree', 'forfait'].includes(k.kind) && k.status !== 'Annulé' && (used.length || nd) ? `<span class="chip ${nd && used.length > nd ? 'r' : used.length ? 'g' : 'w'}" title="${esc(used.map(dShort).join(', '))}">${nd ? used.length + '/' + nd + ' jours utilisés' : used.length + ' jour(s) au programme'}${used.length ? ' : ' + esc(used.map(dShort).join(', ')) : ''}</span>` : ''}</div>
     <div style="margin-top:3px">${k.price !== '' && k.price != null ? `<span class="chip">${nq(k.qty)} × ${mc(k.price, k.cur)}</span><span class="chip n">= ${money(toBase(tickRaw(k), k.cur))}</span>` : ''}${k.ref ? `<span class="chip n">Réf. ${esc(k.ref)}</span>` : ''}${k.link ? ` <a class="chip" href="${esc(k.link)}" target="_blank" rel="noopener">🔗 Lien</a>` : ''}</div>
     ${k.notes ? `<div class="small" style="white-space:pre-wrap">${esc(k.notes)}</div>` : ''}</div>
-    <div class="acts" style="flex-wrap:wrap;justify-content:flex-end;max-width:200px">${todoBtn('tick', k)}${budgetBtn('tick', k)}<button class="ib" data-act="edit" data-col="tick" data-id="${k.id}">✏️</button></div></div></div>`).join('')).join('') : emptyBox('Aucun billet. Ajoutez entrées, forfaits, options…', 'add-tick', '＋ Ajouter un billet / option')}`;
+    <div class="acts" style="flex-wrap:wrap;justify-content:flex-end;max-width:200px">${todoBtn('tick', k)}${budgetBtn('tick', k)}<button class="ib" data-act="edit" data-col="tick" data-id="${k.id}">✏️</button></div></div></div>`; }).join('')).join('') : emptyBox('Aucun billet. Ajoutez entrées, forfaits, options…', 'add-tick', '＋ Ajouter un billet / option')}`;
 }
 const nq = q => (q === '' || q == null) ? 1 : num(q);
 
@@ -897,16 +1017,16 @@ function vStay(m) {
   <div style="margin-top:3px">${s.price !== '' && s.price != null ? `<span class="chip">${mc(s.price, s.cur)}</span>${nt ? `<span class="chip n">${money(toBase(s.price, s.cur) / nt)} / nuit</span>` : ''}<span class="chip n">${money(toBase(s.price, s.cur) / n)} / pers.</span>` : ''}
   ${s.breakfast ? `<span class="chip n">☕ ${esc(s.breakfast)}</span>` : ''}${s.park ? `<span class="chip n">🎢 ${esc(s.park)}</span>` : ''}${s.dist ? `<span class="chip n">🧭 ${esc(s.dist)}</span>` : ''}${s.ref ? `<span class="chip n">Réf. ${esc(s.ref)}</span>` : ''}
   ${s.link ? `<a class="chip" href="${esc(s.link)}" target="_blank" rel="noopener">🔗 Lien</a>` : ''}<a class="chip" href="${gm(s)}" target="_blank" rel="noopener">📍 Maps</a></div>
-  ${s.address ? `<div class="small mut">${esc(s.address)}</div>` : ''}${s.cancel ? `<div class="small mut">Annulation : ${esc(s.cancel)}</div>` : ''}${s.notes ? `<div class="small" style="white-space:pre-wrap">${esc(s.notes)}</div>` : ''}</div>
-  <div class="acts" style="flex-wrap:wrap;justify-content:flex-end;max-width:200px">${todoBtn('stay', s)}${budBtn('stay', s)}<button class="ib" data-act="stay-plan" data-id="${s.id}" title="Planifier l'arrivée au programme">📅</button><button class="ib" data-act="edit" data-col="stay" data-id="${s.id}">✏️</button></div></div></div>`; }).join('') : emptyBox('Aucun hébergement. Ajoutez des options pour les comparer.', 'add-stay', '＋ Ajouter un hébergement')}
+  ${s.address ? `<div class="small mut">${esc(s.address)}</div>` : ''}${s.cancel ? `<div class="small mut">Annulation : ${esc(s.cancel)}</div>` : ''}${s.notes ? `<div class="small" style="white-space:pre-wrap">${esc(s.notes)}</div>` : ''}${mediaStrip(s.id)}</div>
+  <div class="acts" style="flex-wrap:wrap;justify-content:flex-end;max-width:200px">${todoBtn('stay', s)}${budBtn('stay', s)}<button class="ib" data-act="ent-photo" data-id="${s.id}" title="Ajouter des photos">📷</button><button class="ib" data-act="ent-link" data-id="${s.id}" title="Ajouter un lien / document (confirmation, plan…)">📎</button><button class="ib" data-act="stay-plan" data-id="${s.id}" title="Planifier l'arrivée au programme">📅</button><button class="ib" data-act="edit" data-col="stay" data-id="${s.id}">✏️</button></div></div></div>`; }).join('') : emptyBox('Aucun hébergement. Ajoutez des options pour les comparer.', 'add-stay', '＋ Ajouter un hébergement')}
   <div class="toolbar" style="margin-top:22px"><h2>Restauration</h2><span class="chip n">Estimé : ${money(totE)}</span><span class="sp"></span><button class="btn pri" data-act="add" data-col="eat">＋ Ajouter un repas / restaurant</button></div>
   ${eats.length ? eats.map(e => `<div class="card" style="margin-bottom:10px;${e.status === 'Annulé' ? 'opacity:.55' : ''}"><div class="row" style="border:0;padding:0"><div class="ic" style="font-size:26px;width:36px">${EICON[e.type] || '🍽️'}</div>
   <div class="grow"><div class="tt" style="font-size:15px">${esc(e.name)} ${statChip(e.status)}${bookChip(e)}</div>
   <div class="small mut">${e.date ? fmtDate(e.date, {weekday: 'long', day: 'numeric', month: 'long'}) : 'Date à définir'}${e.time ? ' · ' + esc(e.time) : ''}${e.park ? ' · ' + esc(e.park) : ''}${e.cuisine ? ' · ' + esc(e.cuisine) : ''}</div>
   <div style="margin-top:3px">${e.pricePP !== '' && e.pricePP != null ? `<span class="chip">${mc(e.pricePP, e.cur)} / pers.</span><span class="chip n">≈ ${money(eatTotal(e))}</span>` : ''}${e.ref ? `<span class="chip n">Réf. ${esc(e.ref)}</span>` : ''}
   ${e.link ? `<a class="chip" href="${esc(e.link)}" target="_blank" rel="noopener">🔗 Lien</a>` : ''}${(e.address || e.lat !== '' && e.lat != null) ? `<a class="chip" href="${gm(e)}" target="_blank" rel="noopener">📍 Maps</a>` : ''}</div>
-  ${e.notes ? `<div class="small" style="white-space:pre-wrap">${esc(e.notes)}</div>` : ''}</div>
-  <div class="acts" style="flex-wrap:wrap;justify-content:flex-end;max-width:200px">${todoBtn('eat', e)}${budBtn('eat', e)}<button class="ib" data-act="eat-plan" data-id="${e.id}" title="Planifier au programme">📅</button><button class="ib" data-act="edit" data-col="eat" data-id="${e.id}">✏️</button></div></div></div>`).join('') : emptyBox('Aucun repas planifié.', 'add-eat', '＋ Ajouter un repas / restaurant')}`;
+  ${e.notes ? `<div class="small" style="white-space:pre-wrap">${esc(e.notes)}</div>` : ''}${mediaStrip(e.id)}</div>
+  <div class="acts" style="flex-wrap:wrap;justify-content:flex-end;max-width:200px">${todoBtn('eat', e)}${budBtn('eat', e)}<button class="ib" data-act="ent-photo" data-id="${e.id}" title="Ajouter des photos">📷</button><button class="ib" data-act="ent-link" data-id="${e.id}" title="Ajouter un lien / document (menu, réservation…)">📎</button><button class="ib" data-act="eat-plan" data-id="${e.id}" title="Planifier au programme">📅</button><button class="ib" data-act="edit" data-col="eat" data-id="${e.id}">✏️</button></div></div></div>`).join('') : emptyBox('Aucun repas planifié.', 'add-eat', '＋ Ajouter un repas / restaurant')}`;
 }
 
 
@@ -917,39 +1037,82 @@ const stale = d => d && (Date.now() - new Date(d + 'T12:00:00').getTime()) > 365
 const pd = id => (UI.pdata[id] = UI.pdata[id] || {err: {}});
 const priceQty = (pr, days) => { const n = nPeople(); return pr.per === 'personne/jour' ? n * days : pr.per === 'personne' ? n : pr.per === 'groupe/jour' ? days : 1; };
 function vPark(m) {
-  const parks = [...C('park')].sort((a, b) => a.name.localeCompare(b.name));
+  const parks = [...C('park')].sort((a, b) => a.name.localeCompare(b.name)), dups = dupPairs(T());
   m.innerHTML = `<div class="toolbar"><h2>Parcs</h2><span class="sp"></span><button class="btn" data-act="park-find-new">🔎 Rechercher un parc en ligne</button><button class="btn pri" data-act="add" data-col="park">＋ Ajouter un parc</button></div>
-  <div class="small mut" style="margin:-6px 0 12px">Une fiche par parc : description, horaires, temps d'attente en direct, météo des dates du voyage et prix de référence qui alimentent des suggestions de budget. Les données en ligne sont <b>indicatives</b> : vérifiez toujours sur le site officiel du parc.</div>
-  ${parks.length ? parks.map(parkCard).join('') : emptyBox('Aucune fiche parc. Recherchez un parc en ligne (ThemeParks.wiki / Queue-Times) ou créez-le à la main.', 'park-find-new', '🔎 Rechercher un parc')}
+  <div class="small mut" style="margin:-6px 0 12px"><b>Liste unique des parcs</b> du voyage : elle alimente le voyage, la carte, les attractions, les billets et le programme. Chaque fiche regroupe description, liste des attractions à ajouter, horaires, météo et prix de référence. Les données en ligne sont <b>indicatives</b> : vérifiez sur le site officiel.</div>
+  ${dups.length ? `<div class="card" style="margin-bottom:12px;border-color:var(--warn)"><h3>⚠️ Noms de parcs qui se ressemblent</h3>${dups.map(([a, b, sc]) => `<div class="row" style="align-items:center"><div class="grow"><b>${esc(a.name)}</b> ≈ <b>${esc(b.name)}</b> <span class="small mut">${sc === 2 ? '(même nom)' : '(noms proches)'}</span></div><button class="btn sm pri" data-act="park-merge" data-id="${a.id}" data-b="${b.id}">🔀 Fusionner</button></div>`).join('')}<div class="small mut">La fusion regroupe les fiches et met à jour partout (attractions, billets, programme, hébergement…).</div></div>` : ''}
+  ${parks.length ? parks.map(parkCard).join('') : emptyBox('Aucun parc. Recherchez un parc en ligne (ThemeParks.wiki / Queue-Times) ou créez-le à la main. Les parcs saisis ailleurs (attractions, billets, voyage, carte) apparaissent aussi ici.', 'park-find-new', '🔎 Rechercher un parc')}
   <div class="small mut" style="margin-top:14px">Sources : <a href="https://themeparks.wiki" target="_blank" rel="noopener">Powered by ThemeParks.wiki</a> · <a href="https://queue-times.com/" target="_blank" rel="noopener">Powered by Queue-Times.com</a> · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Météo : Open-Meteo.com</a> (usage non commercial, CC BY 4.0) · Descriptions : Wikipédia (CC BY-SA) · Taux : BCE via <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a>.</div>`;
+}
+/* ---- liste des attractions d'un parc (sélection -> onglet Attractions) ---- */
+const attrHave = p => { const have = C('attr').filter(a => a.park === p.name).map(a => normN(a.name)); return n => { const k = normN(n); return have.some(h => h === k || (h.length > 4 && k.length > 4 && (h.includes(k) || k.includes(h)))); }; };
+const RB = () => UI.rbulk = UI.rbulk || {type: 'autre', prio: 'want', thrill: ''};
+function ridesPanel(p) {
+  const R = p.rides; if (!R || !R.items.length) return `<div class="small mut" style="margin:6px 0">Aucune liste chargée.${p.tpId || p.qtId ? '' : ' Liez d\'abord le parc (🔎 Lier) ou'} <button class="btn sm" data-act="rides-paste" data-id="${p.id}">📋 Collez une liste</button></div>`;
+  const have = attrHave(p), sel = UI.rsel[p.id] = UI.rsel[p.id] || new Set(), b = RB();
+  const items = R.items.map((r, i) => ({r, i})).sort((x, y) => x.r.n.localeCompare(y.r.n)); const nAdd = items.filter(x => !have(x.r.n)).length;
+  const optS = (arr, v) => arr.map(o => { const [a, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}"${String(a) === String(v) ? ' selected' : ''}>${esc(l)}</option>`; }).join('');
+  return `<div class="ridepanel"><div class="small mut" style="margin-bottom:6px">${items.length} attraction${items.length > 1 ? 's' : ''} · source : ${esc(R.src)}${R.at ? ' · chargée le ' + new Date(R.at).toLocaleDateString('fr-BE', {day: 'numeric', month: 'short', year: 'numeric'}) : ''} · ${items.length - nAdd} déjà dans ma liste</div>
+  <div class="toolbar" style="margin-bottom:6px"><input type="search" data-rfilter="${p.id}" placeholder="🔍 Filtrer…" style="min-width:150px"><button class="btn sm" data-act="rides-all" data-id="${p.id}">Tout cocher</button><button class="btn sm" data-act="rides-none" data-id="${p.id}">Décocher</button><span class="sp"></span>
+    <select data-rb="type" title="Type appliqué aux attractions ajoutées">${optS(ATYPES, b.type)}</select><select data-rb="prio" title="Priorité">${optS(APRIO, b.prio)}</select><select data-rb="thrill" title="Intensité">${optS([['', 'Intensité : à définir'], ...THRILL], b.thrill)}</select>
+    <button class="btn sm pri" data-act="rides-add" data-id="${p.id}">＋ Ajouter la sélection (<span data-rcnt="${p.id}">${[...sel].filter(i => R.items[i] && !have(R.items[i].n)).length}</span>)</button></div>
+  <div class="ridelist">${items.map(({r, i}) => { const h = have(r.n); return `<label class="rrow${h ? ' have' : ''}" data-n="${esc(normN(r.n + ' ' + (r.z || '') + ' ' + (r.t || '')))}"><input type="checkbox" data-rsel="${p.id}" data-i="${i}" ${h ? 'disabled' : ''} ${sel.has(i) && !h ? 'checked' : ''}> <span class="grow">${esc(r.n)}</span>${r.z ? `<span class="chip n">${esc(r.z)}</span>` : ''}${r.t && r.t !== 'RIDE' ? `<span class="chip n">${esc(String(r.t).toLowerCase())}</span>` : ''}${h ? '<span class="chip g">✓ dans ma liste</span>' : ''}</label>`; }).join('')}</div>
+  <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="park-rides" data-id="${p.id}" ${p.tpId || p.qtId ? '' : 'disabled'}>🔄 Actualiser depuis la source</button><button class="btn sm" data-act="rides-paste" data-id="${p.id}">📋 Coller une liste</button></div></div>`;
 }
 function parkCard(p) {
   const d = pd(p.id), days = parkDaysOf(p.name), nd = Math.max(1, days.length), err = d.err || {};
-  const hasSrc = p.tpId || p.qtId, coord = p.lat !== '' && p.lat != null && p.lng !== '' && p.lng != null && isFinite(p.lat) && isFinite(p.lng);
-  const mine = d.live ? C('attr').filter(a => a.park === p.name) : [];
-  const live = d.live;
-  const liveHTML = live ? (() => { const rides = [...live.rides].sort((a, b) => (b.open - a.open) || ((b.wait ?? -1) - (a.wait ?? -1)) || a.name.localeCompare(b.name)); const myN = new Set(mine.map(a => (liveFor(a) || {}).name).filter(Boolean));
-    const row = (r, i) => `<tr><td>${esc(r.name)}${myN.has(r.name) ? ' <span class="chip">⭐ ma liste</span>' : ''}</td><td>${r.open ? '<span class="chip g">ouvert</span>' : `<span class="chip r">${esc(r.status || 'fermé')}</span>`}</td><td class="n">${r.open && r.wait != null ? r.wait + ' min' : '—'}</td><td class="n">${myN.has(r.name) ? '' : `<button class="btn sm" data-act="park-add-attr" data-id="${p.id}" data-i="${live.rides.indexOf(r)}" title="Ajouter à mes attractions">＋</button>`}</td></tr>`;
-    const first = rides.filter(r => myN.has(r.name)), others = rides.filter(r => !myN.has(r.name));
-    return `<div class="small mut">⏱ ${esc(live.src)} · relevé à ${new Date(live.at).toLocaleTimeString('fr-BE', {hour: '2-digit', minute: '2-digit'})} · ${live.rides.filter(r => r.open).length}/${live.rides.length} ouvertes</div><div class="tw"><table><tr><th>Attraction</th><th>État</th><th class="n">Attente</th><th></th></tr>${first.map(row).join('')}${others.slice(0, first.length ? 12 : 20).map(row).join('')}</table></div>${others.length > (first.length ? 12 : 20) ? `<details><summary class="small mut">Voir les ${others.length - (first.length ? 12 : 20)} autres</summary><div class="tw"><table>${others.slice(first.length ? 12 : 20).map(row).join('')}</table></div></details>` : ''}`; })() : '';
+  const coord = p.lat !== '' && p.lat != null && p.lng !== '' && p.lng != null && isFinite(p.lat) && isFinite(p.lng);
+  const nAttr = C('attr').filter(a => a.park === p.name).length, tks = C('tick').filter(k => tParks(k).includes(p.name));
   const hoursHTML = d.hours ? `<div class="tw"><table><tr><th>Jour</th><th>Horaires du parc</th><th>Remarque</th></tr>${Object.keys(d.hours).sort().map(k => `<tr><td>${fmtDate(k)}</td><td>${d.hours[k].open ? esc(d.hours[k].open + '–' + d.hours[k].close) : '<span class="chip r">fermé / non publié</span>'}</td><td class="small mut">${esc(d.hours[k].extra || '')}</td></tr>`).join('')}</table></div><button class="btn sm" data-act="park-apply" data-what="hours" data-id="${p.id}">⬇️ Copier dans le programme</button>` : '';
   const wxHTML = d.wx ? `<div class="tw"><table><tr><th>Jour</th><th>Météo</th><th class="n">Min / Max</th><th class="n">Pluie</th><th>Source</th></tr>${Object.keys(d.wx).sort().map(k => { const w = d.wx[k], [ic, lb] = WMO(w.code); return `<tr><td>${fmtDate(k)}</td><td>${ic} ${lb}</td><td class="n">${Math.round(w.tmin)}° / ${Math.round(w.tmax)}°</td><td class="n">${w.pr != null ? (+w.pr).toFixed(1) + ' mm' : '—'}${w.pp != null ? ` · ${w.pp} %` : ''}</td><td class="small mut">${esc(w.src)}</td></tr>`; }).join('')}</table></div><button class="btn sm" data-act="park-apply" data-what="wx" data-id="${p.id}">⬇️ Copier dans le programme</button>` : '';
   const prices = p.prices || [];
   const sug = prices.filter(x => x.price !== '' && x.price != null);
   const sugTot = sug.reduce((s, x) => s + toBase(num(x.price) * priceQty(x, nd), x.cur), 0);
   const added = id => C('tick').some(x => x.psrc === id) || C('budget').some(x => x.psrc === id);
+  const nR = p.rides && p.rides.items ? p.rides.items.length : 0, open = !!(UI.ropen && UI.ropen[p.id]);
   return `<div class="card" style="margin-bottom:14px"><div class="dayh">${p.logo ? `<img class="dlogo" src="${esc(p.logo)}" alt="">` : ''}<h3 style="margin:0;font-size:18px">${esc(p.name)}</h3>${p.country ? `<span class="chip n">${esc(p.country)}</span>` : ''}${p.tz ? `<span class="chip n">🕒 ${esc(tzCity(p.tz))}</span>` : ''}${p.tpId ? '<span class="chip g">ThemeParks.wiki ✔</span>' : ''}${p.qtId ? '<span class="chip g">Queue-Times ✔</span>' : ''}${days.length ? `<span class="chip">${days.length} jour${days.length > 1 ? 's' : ''} au programme</span>` : ''}<span class="sp"></span>
-    ${p.url ? `<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">Site officiel ↗</a>` : ''}<button class="btn sm" data-act="park-logo" data-id="${p.id}">🖼️ Logo</button><button class="btn sm" data-act="park-find" data-id="${p.id}">🔎 Lier</button><button class="ib" data-act="edit" data-col="park" data-id="${p.id}" title="Modifier">✏️</button></div>
+    ${p.url ? `<a class="btn sm" href="${esc(p.url)}" target="_blank" rel="noopener">Site officiel ↗</a>` : ''}<button class="btn sm" data-act="park-logo" data-id="${p.id}">🖼️ Logo</button><button class="btn sm" data-act="park-find" data-id="${p.id}">🔎 Lier</button><button class="btn sm" data-act="park-merge" data-id="${p.id}" title="Fusionner avec un autre parc (doublon)">🔀 Fusionner</button><button class="ib" data-act="edit" data-col="park" data-id="${p.id}" title="Modifier">✏️</button></div>
+  <div class="small mut" style="margin:2px 0 6px">${nAttr} attraction${nAttr > 1 ? 's' : ''} dans ma liste${coord ? ' · 📍 sur la carte' : ' · sans coordonnées (absent de la carte : ✏️ → « Trouver les coordonnées »)'}</div>
+  ${tks.length ? `<div style="margin-bottom:6px">🎫 Billets valables : ${tks.map(k => `<span class="chip ${k.status === 'Acheté' ? 'g' : 'n'}" title="${esc(tParks(k).join(' + '))}">${esc(k.name)}${tParks(k).length > 1 ? ' · multi-parcs' : ''}</span>`).join('')}</div>` : ''}
   <div style="margin:6px 0 10px">${p.desc ? `<div style="white-space:pre-wrap">${esc(p.desc)}</div>${p.descSrc ? `<div class="small mut">Source : <a href="${esc(p.descSrc)}" target="_blank" rel="noopener">Wikipédia</a> (CC BY-SA)</div>` : ''}` : '<div class="mut small">Pas de description.</div>'}<button class="btn sm" style="margin-top:6px" data-act="park-wiki" data-id="${p.id}">📖 Charger depuis Wikipédia</button></div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn sm" data-act="park-live" data-id="${p.id}" ${hasSrc ? '' : 'disabled title="Liez d\'abord le parc (🔎 Lier)"'}>⏱ Temps d'attente en direct</button><button class="btn sm" data-act="park-hours" data-id="${p.id}" ${p.tpId ? '' : 'disabled title="Horaires disponibles via ThemeParks.wiki uniquement"'}>🕒 Horaires du voyage</button><button class="btn sm" data-act="park-wx" data-id="${p.id}" ${coord ? '' : 'disabled title="Coordonnées requises (🔎 Lier ou ✏️)"'}>🌦️ Météo du voyage</button></div>
-  ${['live', 'hours', 'wx'].filter(k => err[k]).map(k => `<div class="over small">⚠️ ${{live: 'Temps d\'attente', hours: 'Horaires', wx: 'Météo'}[k]} : ${esc(err[k])}</div>`).join('')}
-  ${liveHTML}${hoursHTML}${wxHTML}
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn sm ${open ? 'pri' : ''}" data-act="rides-toggle" data-id="${p.id}">🎢 Attractions du parc${nR ? ' (' + nR + ')' : ''}</button><button class="btn sm" data-act="park-hours" data-id="${p.id}" ${p.tpId ? '' : 'disabled title="Horaires disponibles via ThemeParks.wiki uniquement"'}>🕒 Horaires du voyage</button><button class="btn sm" data-act="park-wx" data-id="${p.id}" ${coord ? '' : 'disabled title="Coordonnées requises (🔎 Lier ou ✏️)"'}>🌦️ Météo du voyage</button></div>
+  ${['rides', 'hours', 'wx'].filter(k => err[k]).map(k => `<div class="over small">⚠️ ${{rides: 'Liste des attractions', hours: 'Horaires', wx: 'Météo'}[k]} : ${esc(err[k])}</div>`).join('')}
+  ${open ? ridesPanel(p) : ''}${hoursHTML}${wxHTML}
   <h3 style="margin:14px 0 6px">💶 Prix de référence & suggestion de budget</h3>
   <div class="small mut" style="margin-bottom:6px">Saisissez les prix relevés sur le site officiel (avec la date). La suggestion utilise ${nPeople()} participant${nPeople() > 1 ? 's' : ''} et ${days.length ? days.length + ' jour' + (days.length > 1 ? 's' : '') + ' de parc' : '1 jour (indiquez le parc de chaque journée pour affiner)'}.</div>
   ${prices.length ? `<div class="tw"><table><tr><th>Poste</th><th class="n">Prix</th><th>Base</th><th class="n">Qté</th><th class="n">Suggestion</th><th></th></tr>${prices.map(x => { const has = x.price !== '' && x.price != null, q = priceQty(x, nd); return `<tr><td>${TKICON[x.kind] || ''} <b>${esc(x.label)}</b>${x.date ? `<div class="small ${stale(x.date) ? 'over' : 'mut'}">relevé le ${fmtDate(x.date, {day: 'numeric', month: 'short', year: 'numeric'})}${stale(x.date) ? ' ⚠️ ancien' : ''}${x.url ? ` · <a href="${esc(x.url)}" target="_blank" rel="noopener">source</a>` : ''}</div>` : ''}${x.note ? `<div class="small mut">${esc(x.note)}</div>` : ''}</td><td class="n">${has ? moneyIn(x.price, x.cur || baseCur()) : '—'}</td><td class="small">${esc((PERS.find(y => y[0] === x.per) || [0, x.per || ''])[1])}</td><td class="n">${has ? q : ''}</td><td class="n">${has ? '<b>' + money(toBase(num(x.price) * q, x.cur)) + '</b>' : '—'}</td><td style="white-space:nowrap">${has ? (added(x.id) ? '<span class="chip g">✓ ajouté</span>' : `<button class="btn sm" data-act="price-add" data-id="${p.id}" data-pid="${x.id}">＋ ${['repas', 'autre'].includes(x.kind) ? 'Budget' : 'Billets'}</button>`) : ''}<button class="ib" data-act="price-edit" data-id="${p.id}" data-pid="${x.id}">✏️</button></td></tr>`; }).join('')}
   <tr><th colspan="4">Total suggéré (${nPeople()} pers., ${nd} j)</th><th class="n">${money(sugTot)}</th><th></th></tr></table></div>` : '<div class="mut small">Aucun prix de référence.</div>'}
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn sm" data-act="price-edit" data-id="${p.id}">＋ Ligne de prix</button>${sug.length > 1 ? `<button class="btn sm" data-act="price-all" data-id="${p.id}">＋ Tout ajouter (billets / budget)</button>` : ''}</div>
   ${p.notes ? `<div class="small" style="margin-top:8px;white-space:pre-wrap">📝 ${esc(p.notes)}</div>` : ''}</div>`;
+}
+function updRcnt(id) { const p = C('park').find(x => x.id === id), have = attrHave(p), sel = UI.rsel[id] || new Set(); const n = [...sel].filter(i => p.rides.items[i] && !have(p.rides.items[i].n)).length; $$('[data-rcnt="' + id + '"]').forEach(e => e.textContent = n); }
+function addRides(id) {
+  const p = C('park').find(x => x.id === id); if (!p || !p.rides) return; const have = attrHave(p), sel = UI.rsel[id] || new Set(), b = RB(); let rank = Math.max(0, ...C('attr').map(a => a.rank || 0)), n = 0;
+  [...sel].sort((x, y) => x - y).forEach(i => { const r = p.rides.items[i]; if (!r || have(r.n)) return; C('attr').push({id: uid(), name: r.n, park: p.name, type: b.type, prio: b.prio, thrill: b.thrill === '' ? '' : +b.thrill, status: 'À faire', rank: ++rank, notes: r.z ? 'Zone : ' + r.z : '', _u: now()}); n++; });
+  if (!n) { toast('Cochez d\'abord des attractions à ajouter'); return; }
+  UI.rsel[id] = new Set(); persist(); render(); toast(`🎢 ${n} attraction${n > 1 ? 's' : ''} ajoutée${n > 1 ? 's' : ''} (onglet Attractions)`, 3500);
+}
+function pasteRides(p) {
+  if (!p) return;
+  openModal({title: '📋 Coller une liste d\'attractions — ' + p.name, submit: 'Ajouter à la liste', html: `<p class="small mut">Une attraction par ligne (copiée depuis le site du parc, Wikipédia…). Les numéros et puces en début de ligne sont ignorés. Vous cochez ensuite celles à ajouter à vos attractions.</p><textarea name="txt" rows="10" required></textarea>`,
+    onSubmit: f => { const lines = f.elements.txt.value.split(/\n+/).map(x => x.replace(/^[\s\-–•*]+/, '').replace(/^\d{1,3}[.)]\s*/, '').trim()).filter(Boolean); if (!lines.length) return false;
+      p.rides = p.rides || {src: 'liste collée', at: Date.now(), items: []}; const seen = new Set(p.rides.items.map(x => normN(x.n))); let n = 0; lines.forEach(l => { const k = normN(l); if (k && !seen.has(k)) { seen.add(k); p.rides.items.push({n: l, manual: 1}); n++; } }); p._u = now(); UI.ropen[p.id] = true; persist(); render(); toast(n + ' attraction(s) ajoutée(s) à la liste du parc'); }});
+}
+function mergeModal(aId, bId) {
+  const t = T(), a = t.c.park.find(x => x.id === aId); if (!a) return; const others = t.c.park.filter(x => x.id !== aId);
+  if (!others.length) { toast('Aucun autre parc à fusionner'); return; }
+  const b0 = bId || (others.find(x => parkSim(a.name, x.name)) || others[0]).id;
+  const info = p => { const r = parkRefs(t, p.name); return `${r.attr} attr. · ${r.tick} billet(s) · ${r.days} jour(s)${p.rides ? ' · liste d\'attractions' : ''}${(p.prices || []).length ? ' · ' + p.prices.length + ' prix' : ''}`; };
+  openModal({title: '🔀 Fusionner deux parcs', submit: 'Fusionner', html: `<p class="small mut">Les deux fiches sont regroupées en une seule ; les attractions, billets, hébergements, repas, jours et activités qui utilisent l'autre nom sont mis à jour.</p>
+    <div class="fld"><span>Parc A</span><div><b>${esc(a.name)}</b> <span class="small mut">(${info(a)})</span></div></div>
+    <label class="fld" style="margin-top:8px"><span>Fusionner avec le parc B</span><select name="b">${others.map(x => `<option value="${x.id}"${x.id === b0 ? ' selected' : ''}>${esc(x.name)} — ${esc(info(x))}</option>`).join('')}</select></label>
+    <div class="fld" style="margin-top:8px"><span>Nom à conserver</span><label class="pc"><input type="radio" name="keep" value="a" checked> Celui du parc A : « ${esc(a.name)} »</label><label class="pc"><input type="radio" name="keep" value="b"> Celui du parc B (choisi ci-dessus)</label></div>`,
+    onSubmit: f => { const b = f.elements.b.value, keepA = f.elements.keep.value === 'a'; const n = mergeParksIn(T(), keepA ? aId : b, keepA ? b : aId); persist(); render(); toast(`🔀 Parcs fusionnés (${n} référence${n > 1 ? 's' : ''} mise${n > 1 ? 's' : ''} à jour)`, 3500); }});
+}
+function deletePark(p) {
+  const t = T(), r = parkRefs(t, p.name);
+  if (r.total && !confirm(`« ${p.name} » est utilisé par ${r.attr} attraction(s), ${r.tick} billet(s), ${r.stay + r.eat} hébergement/repas, ${r.prog} activité(s) et ${r.days} jour(s).\nLe parc sera retiré de ces éléments (ils ne sont pas supprimés). Continuer ?`)) return;
+  renamePark(t, p.name, ''); removeItem('park', p.id);
 }
 
 /* --- sélecteur générique (recherche en ligne) --- */
@@ -980,12 +1143,14 @@ function findPark(p) {
 async function parkRun(kind, id) {
   const p = C('park').find(x => x.id === id); if (!p) return; const d = pd(id); d.err = d.err || {}; delete d.err[kind]; toast('⏳ Chargement…', 8000);
   try {
-    if (kind === 'live') {
-      let rides = [], src = '';
-      if (p.tpId) { const j = await jget(`https://api.themeparks.wiki/v1/entity/${p.tpId}/live`); rides = (j.liveData || []).filter(x => x.name && (!x.entityType || x.entityType === 'ATTRACTION')).map(x => ({name: x.name, open: x.status === 'OPERATING', status: x.status, wait: x.queue && x.queue.STANDBY && x.queue.STANDBY.waitTime != null ? x.queue.STANDBY.waitTime : null})); src = 'ThemeParks.wiki'; }
-      if (!rides.length && p.qtId) { const j = await jget(`https://queue-times.com/parks/${p.qtId}/queue_times.json`); rides = [...(j.rides || []), ...(j.lands || []).flatMap(l => l.rides || [])].map(r => ({name: r.name, open: !!r.is_open, status: r.is_open ? 'OPERATING' : 'CLOSED', wait: r.is_open ? r.wait_time : null})); src = 'Queue-Times.com'; }
-      if (!rides.length) throw new Error('aucune donnée en direct (parc fermé ou non couvert)');
-      d.live = {rides, src, at: Date.now()};
+    if (kind === 'rides') {
+      let items = [], src = '';
+      if (p.tpId) { const j = await jget(`https://api.themeparks.wiki/v1/entity/${p.tpId}/children`, 25000); const arr = Array.isArray(j.children) ? j.children : Array.isArray(j) ? j : []; items = arr.filter(x => x && x.entityType === 'ATTRACTION' && typeof x.name === 'string').map(x => ({n: x.name.trim(), t: x.attractionType || ''})); src = 'ThemeParks.wiki'; }
+      if (!items.length && p.qtId) { const j = await jget(`https://queue-times.com/parks/${p.qtId}/queue_times.json`); items = [...(j.lands || []).flatMap(l => (l.rides || []).map(r => ({n: String(r.name).trim(), z: l.name}))), ...(j.rides || []).map(r => ({n: String(r.name).trim()}))]; src = 'Queue-Times.com'; }
+      if (!items.length) throw new Error('aucune attraction trouvée via les sources liées. Essayez « 📋 Coller une liste ».');
+      const seen = new Set(), out = []; items.forEach(x => { const k = normN(x.n); if (k && !seen.has(k)) { seen.add(k); out.push(x); } });
+      ((p.rides && p.rides.items) || []).filter(x => x.manual).forEach(x => { const k = normN(x.n); if (!seen.has(k)) { seen.add(k); out.push(x); } });
+      p.rides = {src, at: Date.now(), items: out}; p._u = now(); UI.rsel[p.id] = new Set(); UI.ropen[p.id] = true; persist();
     } else if (kind === 'hours') {
       const dates = allDates(); const months = [...new Set(dates.map(x => x.slice(0, 7)))]; const hrs = {}; const urls = months.length ? months.map(m => `https://api.themeparks.wiki/v1/entity/${p.tpId}/schedule/${m.slice(0, 4)}/${m.slice(5, 7)}`) : [`https://api.themeparks.wiki/v1/entity/${p.tpId}/schedule`];
       for (const u of urls) { const j = await jget(u); (j.schedule || []).forEach(x => { const dt = x.date || (x.openingTime || '').slice(0, 10); if (!dt) return; const o = /T(\d{2}:\d{2})/.exec(x.openingTime || ''), c = /T(\d{2}:\d{2})/.exec(x.closingTime || ''); if (!o || !c) return; const h = hrs[dt] = hrs[dt] || {}; if (x.type === 'OPERATING' || !x.type) { h.open = !h.open || o[1] < h.open ? o[1] : h.open; h.close = !h.close || c[1] > h.close ? c[1] : h.close; } else h.extra = ((h.extra ? h.extra + ' · ' : '') + `${x.type.toLowerCase().replace(/_/g, ' ')} ${o[1]}–${c[1]}`); }); }
@@ -1001,11 +1166,11 @@ async function parkRun(kind, id) {
       if (!Object.keys(wx).length) throw new Error('aucune donnée reçue'); d.wx = wx;
     }
   } catch (e) { d.err[kind] = e.message; }
-  toast(d.err[kind] ? '⚠️ ' + d.err[kind] : '✔ Données chargées', 3000); render();
+  toast(d.err[kind] ? '⚠️ ' + d.err[kind] : '✔ ' + (kind === 'rides' ? (p.rides.items.length + ' attractions chargées') : 'Données chargées'), 3500); render();
 }
 function applyPark(id, what) {
-  const p = C('park').find(x => x.id === id), d = pd(id), t = T(); const any = allDates().some(x => (t.dayMeta[x] || {}).park); let n = 0;
-  const src = what === 'hours' ? d.hours : d.wx; Object.keys(src || {}).forEach(dt => { const mt = t.dayMeta[dt] = t.dayMeta[dt] || {}; if (any && mt.park !== p.name) return; if (what === 'hours') { const h = src[dt]; if (!h.open) return; mt.hours = h.open + '–' + h.close; } else { const w = src[dt], [ic] = WMO(w.code); mt.weather = `${ic} ${Math.round(w.tmin)}–${Math.round(w.tmax)}°C${w.pr >= 1 ? ' · ' + Math.round(w.pr) + ' mm' : ''}${w.src.startsWith('prévision') ? '' : ' (' + (w.src.startsWith('observé') ? 'observé' : 'indicatif') + ')'}`; } n++; });
+  const p = C('park').find(x => x.id === id), d = pd(id), t = T(); const any = allDates().some(x => dayParks(x).length); let n = 0;
+  const src = what === 'hours' ? d.hours : d.wx; Object.keys(src || {}).forEach(dt => { const mt = t.dayMeta[dt] = t.dayMeta[dt] || {}; if (any && !dayParks(dt).includes(p.name)) return; if (what === 'hours') { const h = src[dt]; if (!h.open) return; mt.hours = h.open + '–' + h.close; } else { const w = src[dt], [ic] = WMO(w.code); mt.weather = `${ic} ${Math.round(w.tmin)}–${Math.round(w.tmax)}°C${w.pr >= 1 ? ' · ' + Math.round(w.pr) + ' mm' : ''}${w.src.startsWith('prévision') ? '' : ' (' + (w.src.startsWith('observé') ? 'observé' : 'indicatif') + ')'}`; } n++; });
   t._m = now(); persist(); render(); toast(n ? `${n} jour(s) mis à jour dans le programme` : 'Aucun jour associé à ce parc : indiquez le parc de chaque journée (Programme → Description du jour)', 4500);
 }
 function wikiPick(p) {
@@ -1024,22 +1189,17 @@ function editPrice(parkId, pid) {
 function addFromPrice(p, x) {
   const days = parkDaysOf(p.name), nd = Math.max(1, days.length), q = priceQty(x, nd); const note = `Barème ${p.name}${x.date ? ' du ' + fmtDate(x.date, {day: 'numeric', month: 'short', year: 'numeric'}) : ''}`;
   if (['repas', 'autre'].includes(x.kind)) C('budget').push({id: uid(), label: `${x.label} (${p.name})`, cat: x.kind === 'repas' ? 'Restauration' : 'Activités / Souvenirs', basis: 'groupe', unit: num(x.price), qty: q, cur: x.cur || baseCur(), notes: note, psrc: x.id, date: days[0] || '', _u: now()});
-  else C('tick').push({id: uid(), name: x.label, kind: x.kind, park: p.name, status: 'Idée', qty: q, price: num(x.price), cur: x.cur || baseCur(), from: days[0] || '', to: days[days.length - 1] || '', link: x.url || '', notes: note, psrc: x.id, _u: now()});
+  else C('tick').push({id: uid(), name: x.label, kind: x.kind, parks: [p.name], status: 'Idée', qty: q, price: num(x.price), cur: x.cur || baseCur(), from: days[0] || '', to: days[days.length - 1] || '', link: x.url || '', notes: note, psrc: x.id, _u: now()});
 }
 
 /* ---------- Attractions ---------- */
 const ytId = u => { const m = String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/))([\w-]{11})/); return m ? m[1] : ''; };
 const mediaSrc = x => x.data || (x.kind === 'photo' ? x.url : '') || (x.kind === 'video' && ytId(x.url) ? `https://img.youtube.com/vi/${ytId(x.url)}/mqdefault.jpg` : '');
 function mediaStrip(attrId) {
-  const l = C('media').filter(x => x.attrId === attrId); if (!l.length) return '';
+  const l = C('media').filter(x => x.attrId === attrId || x.stayId === attrId); if (!l.length) return '';
   return `<div class="gal">${l.map(x => { const src = mediaSrc(x); return `<div class="gt" data-act="media-open" data-id="${x.id}" title="${esc(x.title)}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : `<span>${MICON[x.kind] || '🔗'}</span>`}${x.kind === 'video' ? '<b class="play">▶</b>' : ''}<small>${esc(x.title)}</small></div>`; }).join('')}</div>`;
 }
 const normN = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
-function liveFor(a) {
-  const pk = C('park').find(p => p.name === a.park); const d = pk && UI.pdata[pk.id] && UI.pdata[pk.id].live; if (!d) return null;
-  const n = normN(a.name); if (!n) return null; return d.rides.find(r => normN(r.name) === n) || d.rides.find(r => { const m = normN(r.name); return m.length > 3 && (m.includes(n) || n.includes(m)); }) || null;
-}
-const liveChip = a => { const r = liveFor(a); if (!r) return ''; return r.open ? `<span class="chip g" title="Temps d'attente en direct">⏱ ${r.wait != null ? r.wait + ' min' : 'ouvert'} · live</span>` : `<span class="chip r">⛔ ${esc(r.status || 'fermé')} · live</span>`; };
 const byRank = (a, b) => (a.rank ?? 9999) - (b.rank ?? 9999) || a.name.localeCompare(b.name);
 function sortedAttr() {
   const f = UI.attrF; let l = [...C('attr')];
@@ -1057,7 +1217,7 @@ function vAttr(m) {
   const opt = (arr, v) => arr.map(o => { const [a, b] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(a)}"${a === v ? ' selected' : ''}>${esc(b)}</option>`; }).join('');
   m.innerHTML = `<div class="toolbar"><h2>Attractions & coasters</h2><span class="chip">${all.filter(a => a.status === 'Fait').length}/${all.length} faites</span><span class="sp"></span><button class="btn pri" data-act="add" data-col="attr">＋ Ajouter une attraction</button></div>
   <div class="toolbar"><input type="search" id="aq" placeholder="🔍 Rechercher…" value="${esc(f.q)}">
-  <select id="ap"><option value="">Tous les parcs</option>${opt(parksList(), f.park)}</select>
+  <select id="ap"><option value="">Tous les parcs</option>${opt(parksFilterList(), f.park)}</select>
   <select id="at"><option value="">Tous les types</option>${opt(ATYPES, f.type)}</select>
   <select id="as"><option value="">Tous statuts</option>${opt(ASTAT, f.status)}</select>
   <select id="aso">${opt([['rank', 'Tri : mon classement'], ['prio', 'Tri : priorité'], ['thrill', 'Tri : intensité'], ['rating', 'Tri : ma note'], ['park', 'Tri : parc'], ['hgt', 'Tri : hauteur'], ['spd', 'Tri : vitesse'], ['name', 'Tri : nom']], UI.attrSort)}</select></div>
@@ -1065,9 +1225,9 @@ function vAttr(m) {
   ${l.length ? l.map((a, i) => `<div class="card attr st-${a.status}"><div class="rk ${a.rank == null ? 'no' : ''}">${a.rank ?? '–'}</div>
   <div class="grow"><div class="tt" style="font-size:15px">${AICON[a.type] || '⭐'} ${esc(a.name)} ${a.prio === 'must' ? '<span class="chip w">⭐ Incontournable</span>' : a.prio === 'bonus' ? '<span class="chip n">Si temps</span>' : ''}</div>
   <div class="small mut">${esc(a.park || '')}${a.maker ? ' · ' + esc(a.maker) : ''}</div>
-  <div style="margin-top:3px"><span class="chip">${'🔥'.repeat(a.thrill || 1)} ${esc((THRILL.find(x => x[0] === a.thrill) || [0, ''])[1].split('– ')[1] || '')}</span>
+  <div style="margin-top:3px">${a.thrill ? `<span class="chip">${'🔥'.repeat(a.thrill)} ${esc((THRILL.find(x => x[0] === a.thrill) || [0, ''])[1].split('– ')[1] || '')}</span>` : ''}
   ${a.hgt ? `<span class="chip n">↕ ${a.hgt} m</span>` : ''}${a.spd ? `<span class="chip n">⚡ ${a.spd} km/h</span>` : ''}${a.inv ? `<span class="chip n">🔄 ${a.inv} inv.</span>` : ''}${a.minH ? `<span class="chip n">📏 min ${a.minH} cm</span>` : ''}${a.wait ? `<span class="chip n">⏱ ~${a.wait} min</span>` : ''}
-  <span class="chip ${a.status === 'Fait' ? 'g' : a.status === 'Ignoré' ? 'r' : 'w'}" style="cursor:pointer" data-act="attr-status" data-id="${a.id}" title="Cliquer pour changer le statut">${esc(a.status)}</span> ${stars(a.myRating)}${liveChip(a)}
+  <span class="chip ${a.status === 'Fait' ? 'g' : a.status === 'Ignoré' ? 'r' : 'w'}" style="cursor:pointer" data-act="attr-status" data-id="${a.id}" title="Cliquer pour changer le statut">${esc(a.status)}</span> ${stars(a.myRating)}
   ${a.url ? `<a class="chip" href="${esc(a.url)}" target="_blank" rel="noopener">🔗 Fiche</a>` : ''}</div>
   ${a.notes ? `<div class="small" style="margin-top:4px;white-space:pre-wrap">${esc(a.notes)}</div>` : ''}${mediaStrip(a.id)}</div>
   <div class="acts">${canMove ? `<button class="ib" data-act="attr-up" data-id="${a.id}" ${i === 0 ? 'disabled' : ''} title="Monter">▲</button><button class="ib" data-act="attr-down" data-id="${a.id}" ${i === l.length - 1 ? 'disabled' : ''} title="Descendre">▼</button>` : ''}
@@ -1095,7 +1255,8 @@ function mapPlaces() {
   const d = UI.mapDay; let l = C('places').map(p => ({...p, _col: 'places'}));
   C('stay').filter(x => x.status !== 'Annulé').forEach(x => l.push({id: x.id, name: x.name, type: 'hotel', lat: x.lat, lng: x.lng, address: x.address, day: x.checkin, time: x.checkinTime, notes: x.notes, _col: 'stay', _from: x.checkin, _to: x.checkout}));
   C('eat').filter(x => x.status !== 'Annulé').forEach(x => l.push({id: x.id, name: x.name, type: 'resto', lat: x.lat, lng: x.lng, address: x.address, day: x.date, time: x.time, notes: x.notes, _col: 'eat'}));
-  if (d) l = l.filter(p => p._col === 'stay' ? (p._from && p._from <= d && d <= (p._to || p._from)) : p.day === d);
+  C('park').forEach(x => l.push({id: x.id, name: x.name, type: 'parc', lat: x.lat, lng: x.lng, address: x.country || '', day: '', notes: x.desc ? x.desc.slice(0, 140) : '', _col: 'park'}));
+  if (d) l = l.filter(p => p._col === 'park' ? dayParks(d).includes(p.name) : p._col === 'stay' ? (p._from && p._from <= d && d <= (p._to || p._from)) : p.day === d);
   return l.sort((a, b) => (a.day || '').localeCompare(b.day || '') || (a.time || '99').localeCompare(b.time || '99') || a.name.localeCompare(b.name));
 }
 function routeLink(l) {
@@ -1105,20 +1266,21 @@ function routeLink(l) {
 }
 function drawGeo() {
   const g = $('#geo'); if (!g) return;
-  g.innerHTML = UI.geo.length ? `<div class="small mut">Résultats de recherche :</div>` + UI.geo.map((r, i) => `<div class="plc"><div class="grow small">${esc(r.display_name)}</div><button class="btn sm pri" data-act="geo-add" data-i="${i}">＋</button></div>`).join('') : '';
+  g.innerHTML = UI.geo.length ? `<div class="small mut">Résultats de recherche :</div>` + UI.geo.map((r, i) => `<div class="plc"><div class="grow small">${esc(r.display_name)}</div><button class="btn sm" data-act="geo-add" data-i="${i}" title="Ajouter comme lieu (hôtel, restaurant, parking…)">＋ Lieu</button><button class="btn sm pri" data-act="geo-park" data-i="${i}" title="Enregistrer comme parc (onglet Parcs)">🎢 Parc</button></div>`).join('') : '';
 }
 function vMap(m) {
   const dates = allDates(), l = mapPlaces(), rl = routeLink(l);
   m.innerHTML = `<div class="toolbar"><h2>Carte</h2><span class="sp"></span>
   <select id="mday"><option value="">Tous les jours</option>${dates.map(d => `<option value="${d}"${UI.mapDay === d ? ' selected' : ''}>${fmtDate(d)}</option>`).join('')}</select>
   ${rl ? `<a class="btn" href="${rl}" target="_blank" rel="noopener">🧭 Itinéraire Google Maps</a>` : ''}
-  <button class="btn ${UI.addMode ? 'pri' : ''}" data-act="addmode">📌 ${UI.addMode ? 'Cliquez sur la carte…' : 'Ajouter en cliquant'}</button>
-  <button class="btn pri" data-act="add" data-col="places">＋ Lieu</button></div>
+  <button class="btn ${UI.addMode === 'place' ? 'pri' : ''}" data-act="addmode" data-mode="place">📌 ${UI.addMode === 'place' ? 'Cliquez sur la carte…' : 'Lieu en cliquant'}</button>
+  <button class="btn ${UI.addMode === 'park' ? 'pri' : ''}" data-act="addmode" data-mode="park">🎢 ${UI.addMode === 'park' ? 'Cliquez sur la carte…' : 'Parc en cliquant'}</button>
+  <button class="btn" data-act="add" data-col="places">＋ Lieu</button><button class="btn pri" data-act="add" data-col="park">＋ Parc</button></div>
   <div class="maplayout"><div class="mapside">
     <form id="geoForm" style="display:flex;gap:6px"><input type="search" id="geoq" placeholder="Rechercher un lieu, un parc, une adresse…"><button class="btn" type="submit">🔍</button></form>
     <div id="geo" style="display:flex;flex-direction:column;gap:6px"></div>
     ${l.length ? l.map(p => `<div class="plc"><div class="ic" style="font-size:20px">${PICON[p.type] || '📍'}</div><div class="grow"><div class="tt">${esc(p.name)}</div><div class="small mut">${p.day ? fmtDate(p.day) : ''}${p.time ? ' · ' + esc(p.time) : ''}${p.address ? '<br>' + esc(p.address) : ''}</div>${!hasCoord(p) ? '<span class="chip w">sans coordonnées</span>' : ''}</div>
-    <div class="acts">${hasCoord(p) ? `<button class="ib" data-act="place-go" data-id="${p.id}" title="Centrer">🎯</button>` : ''}<a class="ib" href="${gmapsLink(p)}" target="_blank" rel="noopener" title="Ouvrir dans Google Maps" style="text-decoration:none">↗️</a><button class="ib" data-act="edit" data-col="${p._col}" data-id="${p.id}">✏️</button></div></div>`).join('') : '<div class="empty">Aucun lieu. Recherchez un parc ou cliquez sur la carte.</div>'}
+    <div class="acts">${hasCoord(p) ? `<button class="ib" data-act="place-go" data-id="${p.id}" title="Centrer">🎯</button>` : ''}<a class="ib" href="${gmapsLink(p)}" target="_blank" rel="noopener" title="Ouvrir dans Google Maps" style="text-decoration:none">↗️</a><button class="ib" data-act="edit" data-col="${p._col}" data-id="${p.id}">✏️</button></div></div>`).join('') : '<div class="empty">Aucun lieu. Recherchez un parc (🎢 Parc) ou cliquez sur la carte.</div>'}
   </div><div id="map"></div></div>`;
   drawGeo();
   const tab = UI.tab;
@@ -1135,7 +1297,8 @@ function vMap(m) {
     });
     if (UI.mapDay && pts.length > 1) L.polyline(pts.map(p => [p.lat, p.lng]), {color: '#6d4aff', weight: 3, dashArray: '6 6'}).addTo(MAP);
     if (pts.length > 1) MAP.fitBounds(pts.map(p => [p.lat, p.lng]), {padding: [40, 40]});
-    MAP.on('click', e => { if (UI.addMode) { UI.addMode = false; editItem('places', null, {lat: +e.latlng.lat.toFixed(6), lng: +e.latlng.lng.toFixed(6), day: UI.mapDay}); } });
+    MAP.on('click', e => { if (!UI.addMode) return; const md = UI.addMode; UI.addMode = false; const la = +e.latlng.lat.toFixed(6), ln = +e.latlng.lng.toFixed(6);
+      if (md === 'park') { const nm = (prompt('Nom du parc ?') || '').trim(); if (nm) { const cn = resolvePark(nm), pk = C('park').find(x => x.name === cn); if (pk) { pk.lat = la; pk.lng = ln; pk._u = now(); } persist(); } render(); } else editItem('places', null, {lat: la, lng: ln, day: UI.mapDay}); });
   }).catch(() => { const el = $('#map'); if (el) el.innerHTML = '<div class="empty">Fond de carte indisponible (hors ligne ?).<br>La liste et les liens Google Maps restent utilisables.</div>'; });
 }
 async function geocode(q) {
@@ -1155,9 +1318,9 @@ function vMedia(m) {
   <select id="mf"><option value="">Tout</option>${[['photo', 'Photos'], ['video', 'Vidéos'], ['billet', 'Billets'], ['resa', 'Réservations'], ['doc', 'Documents'], ['lien', 'Liens']].map(([a, b]) => `<option value="${a}"${UI.mediaF === a ? ' selected' : ''}>${b}</option>`).join('')}</select>
   <button class="btn" data-act="media-up">📷 Importer des photos</button><input type="file" id="fileIn" accept="image/*" multiple class="hidden">
   <button class="btn pri" data-act="add" data-col="media">＋ Ajouter un lien / document</button></div>
-  <div class="small mut" style="margin:-6px 0 12px">Pour les vidéos, billets PDF et gros fichiers : collez le lien (YouTube, Drive, OneDrive…). Une vidéo ou photo liée à une attraction apparaît directement sur sa fiche (onglet Attractions) Drive / OneDrive / SharePoint. Les photos importées sont réduites (≈ 1000 px) et stockées dans les données${size ? ` (actuellement ≈ ${size} Ko)` : ''}.</div>
-  ${l.length ? `<div class="grid gm">${l.map(x => { const a = x.attrId ? C('attr').find(y => y.id === x.attrId) : null; const src = mediaSrc(x);
-    return `<div class="card media"><div class="th" data-act="media-open" data-id="${x.id}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : MICON[x.kind] || '🔗'}</div><div class="bd"><div class="tt">${MICON[x.kind] || ''} ${esc(x.title)}</div><div class="small mut">${x.date ? fmtDate(x.date) : ''}${a ? ' · 🎢 ' + esc(a.name) : ''}</div>${x.notes ? `<div class="small">${esc(x.notes)}</div>` : ''}<div style="margin-top:6px;display:flex;gap:6px">${x.url ? `<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">Ouvrir ↗</a>` : ''}<button class="btn sm" data-act="edit" data-col="media" data-id="${x.id}">✏️</button></div></div></div>`; }).join('')}</div>` : emptyBox('Aucun média. Importez des photos ou ajoutez des liens vers vos billets et documents.')}`;
+  <div class="small mut" style="margin:-6px 0 12px">Pour les vidéos, billets PDF et gros fichiers : collez le lien (YouTube, Drive, OneDrive…). Une photo, vidéo ou document lié à une attraction, un hébergement ou un restaurant apparaît directement sur sa fiche. Les photos importées sont réduites (≈ 1000 px) et stockées dans les données${size ? ` (actuellement ≈ ${size} Ko)` : ''}.</div>
+  ${l.length ? `<div class="grid gm">${l.map(x => { const a = x.attrId ? C('attr').find(y => y.id === x.attrId) : null; const sy = x.stayId ? (C('stay').find(y => y.id === x.stayId) || C('eat').find(y => y.id === x.stayId)) : null; const syIc = sy && C('stay').some(y => y.id === sy.id) ? '🏨' : '🍽️'; const src = mediaSrc(x);
+    return `<div class="card media"><div class="th" data-act="media-open" data-id="${x.id}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : MICON[x.kind] || '🔗'}</div><div class="bd"><div class="tt">${MICON[x.kind] || ''} ${esc(x.title)}</div><div class="small mut">${x.date ? fmtDate(x.date) : ''}${a ? ' · 🎢 ' + esc(a.name) : ''}${sy ? ' · ' + syIc + ' ' + esc(sy.name) : ''}</div>${x.notes ? `<div class="small">${esc(x.notes)}</div>` : ''}<div style="margin-top:6px;display:flex;gap:6px">${x.url ? `<a class="btn sm" href="${esc(x.url)}" target="_blank" rel="noopener">Ouvrir ↗</a>` : ''}<button class="btn sm" data-act="edit" data-col="media" data-id="${x.id}">✏️</button></div></div></div>`; }).join('')}</div>` : emptyBox('Aucun média. Importez des photos ou ajoutez des liens vers vos billets et documents.')}`;
 }
 function compressImage(file, max = 1000, q = 0.72) {
   return new Promise((res, rej) => {
@@ -1166,9 +1329,9 @@ function compressImage(file, max = 1000, q = 0.72) {
     img.onerror = () => rej(new Error('Image illisible')); img.src = url;
   });
 }
-async function importPhotos(files, attrId) {
+async function importPhotos(files, attrId, stayId) {
   let n = 0;
-  for (const f of files) { try { const data = await compressImage(f); C('media').push({id: uid(), title: f.name.replace(/\.[^.]+$/, ''), kind: 'photo', data, date: todayStr(), url: '', attrId: attrId || '', _u: now()}); n++; } catch (e) { toast(f.name + ' : ' + e.message); } }
+  for (const f of files) { try { const data = await compressImage(f); C('media').push({id: uid(), title: f.name.replace(/\.[^.]+$/, ''), kind: 'photo', data, date: todayStr(), url: '', attrId: attrId || '', stayId: stayId || '', _u: now()}); n++; } catch (e) { toast(f.name + ' : ' + e.message); } }
   if (n) { persist(); render(); toast(n + ' photo(s) ajoutée(s)'); }
 }
 function lightbox(src, cap) {
@@ -1190,7 +1353,7 @@ function reportHTML(o, word) {
   const t = T(), c = t.c, on = o.on, P = budgetTotal(), n = peopleArr().length, days = allDates();
   let h = `<h1>${esc(t.name)}</h1><div class="rp-sub">${t.start ? dFull(t.start) : 'Dates à définir'}${t.end ? ' → ' + dFull(t.end) : ''}${days.length ? ` · ${days.length} jour${days.length > 1 ? 's' : ''}` : ''}</div>`;
   if (on.summary) {
-    const kv = [['Parcs', esc(t.parks || [...new Set(c.attr.map(a => a.park).filter(Boolean))].join(', '))], ['Participants', esc(peopleArr().join(', ')) + (n ? ` (${n})` : '')],
+    const kv = [['Parcs', esc(parksList().join(', '))], ['Participants', esc(peopleArr().join(', ')) + (n ? ` (${n})` : '')],
       ['Hébergement', esc(c.stay.filter(s => s.status === 'Réservé').map(s => s.name).join(', ') || c.stay.filter(s => s.status !== 'Annulé').map(s => s.name + ' (' + s.status + ')').join(', ') || '—')],
       ['Budget prévisionnel', `<b>${money(P)}</b>${n ? ' · ' + money(P / n) + ' / personne' : ''}${days.length ? ' · ' + money(P / days.length) + ' / jour' : ''}`],
       ['Budget cible', t.target ? `${money(t.target)} — ${P > t.target ? 'dépassement prévu de ' + money(P - t.target) : 'marge de ' + money(t.target - P)}` : '—'],
@@ -1224,8 +1387,8 @@ function reportHTML(o, word) {
       return [esc(r.date ? fmtDate(r.date) : ''), esc(lab(TMODES, r.mode)), esc((r.from || '?') + ' → ' + (r.to || '?')), esc((r.time || '') + (z1 && r.time ? ' ' + tzCity(z1) : '') + (r.arr ? ' → ' + (r.adate && r.adate !== r.date ? fmtDate(r.adate, {day: 'numeric', month: 'short'}) + ' ' : '') + r.arr + (z2 ? ' ' + tzCity(z2) : '') : '')) + (du ? `<br><span class="rp-mut">durée ${esc(du)}</span>` : ''), esc(r.status), r.price !== '' && r.price != null ? mcT(r.price, r.cur) : '', [r.ref ? 'Réf. ' + esc(r.ref) : '', lnk(r.link, 'Lien'), esc(r.notes || '')].filter(Boolean).join('<br>')]; }), [5]);
   }
   if (on.tick) {
-    const l = [...c.tick].sort((a, b) => (a.park || '~').localeCompare(b.park || '~') || (a.from || '9999').localeCompare(b.from || '9999'));
-    h += '<h2>Billets & forfaits</h2>' + rTable(['Billet / option', 'Parc', 'Validité', 'Statut', 'Qté × prix', 'Total estimé', 'Infos'], l.map(k => [`<b>${esc(k.name)}</b><br><span class="rp-mut">${esc(lab(TKINDS, k.kind))}</span>`, esc(k.park || ''), esc(k.from ? fmtDate(k.from) + (k.to && k.to !== k.from ? ' → ' + fmtDate(k.to) : '') : ''), esc(k.status), k.price !== '' && k.price != null ? esc(nq(k.qty) + ' × ') + mcT(k.price, k.cur) : '', k.price !== '' && k.price != null ? money(toBase(tickRaw(k), k.cur)) : '', [k.ref ? 'Réf. ' + esc(k.ref) : '', lnk(k.link, 'Lien'), esc(k.notes || '')].filter(Boolean).join('<br>')]), [5],
+    const l = [...c.tick].sort((a, b) => (tParks(a)[0] || '~').localeCompare(tParks(b)[0] || '~') || (a.from || '9999').localeCompare(b.from || '9999'));
+    h += '<h2>Billets & forfaits</h2>' + rTable(['Billet / option', 'Parcs couverts', 'Validité', 'Statut', 'Qté × prix', 'Total estimé', 'Infos'], l.map(k => [`<b>${esc(k.name)}</b><br><span class="rp-mut">${esc(lab(TKINDS, k.kind))}</span>`, esc(tParks(k).join(' + ') || 'non précisé'), esc(k.from ? fmtDate(k.from) + (k.to && k.to !== k.from ? ' → ' + fmtDate(k.to) : '') : ''), esc(k.status), k.price !== '' && k.price != null ? esc(nq(k.qty) + ' × ') + mcT(k.price, k.cur) : '', k.price !== '' && k.price != null ? money(toBase(tickRaw(k), k.cur)) : '', [num(k.nDays) ? esc(k.nDays + ' jour(s) d\'entrée') : '', k.hopper ? 'Park Hopper' : '', k.ref ? 'Réf. ' + esc(k.ref) : '', lnk(k.link, 'Lien'), esc(k.notes || '')].filter(Boolean).join('<br>')]), [5],
       ['<b>Total estimé (hors annulés)</b>', '', '', '', '', money(l.filter(k => k.status !== 'Annulé').reduce((x, k) => x + toBase(tickRaw(k), k.cur), 0)), '']);
   }
   if (on.park) {
@@ -1243,7 +1406,7 @@ function reportHTML(o, word) {
   }
   if (on.attr) {
     const l = [...c.attr].sort(byRank);
-    h += '<h2>Attractions & classement</h2>' + rTable(['#', 'Attraction', 'Parc', 'Intensité', 'Priorité', 'Statut', 'Caractéristiques', 'Notes'], l.map(a => [a.rank ?? '', `<b>${esc(a.name)}</b><br><span class="rp-mut">${esc(lab(ATYPES, a.type))}${a.maker ? ' · ' + esc(a.maker) : ''}</span>`, esc(a.park || ''), '●'.repeat(a.thrill || 1) + '○'.repeat(5 - (a.thrill || 1)), esc(lab(APRIO, a.prio)), esc(a.status) + (a.myRating ? ' · ' + a.myRating + '/5' : ''), [a.hgt ? a.hgt + ' m' : '', a.spd ? a.spd + ' km/h' : '', a.inv ? a.inv + ' inv.' : '', a.minH ? 'min ' + a.minH + ' cm' : '', a.wait ? '~' + a.wait + ' min' : ''].filter(Boolean).join(' · '), esc(a.notes || '')]));
+    h += '<h2>Attractions & classement</h2>' + rTable(['#', 'Attraction', 'Parc', 'Intensité', 'Priorité', 'Statut', 'Caractéristiques', 'Notes'], l.map(a => [a.rank ?? '', `<b>${esc(a.name)}</b><br><span class="rp-mut">${esc(lab(ATYPES, a.type))}${a.maker ? ' · ' + esc(a.maker) : ''}</span>`, esc(a.park || ''), a.thrill ? '●'.repeat(a.thrill) + '○'.repeat(5 - a.thrill) : '', esc(lab(APRIO, a.prio)), esc(a.status) + (a.myRating ? ' · ' + a.myRating + '/5' : ''), [a.hgt ? a.hgt + ' m' : '', a.spd ? a.spd + ' km/h' : '', a.inv ? a.inv + ' inv.' : '', a.minH ? 'min ' + a.minH + ' cm' : '', a.wait ? '~' + a.wait + ' min' : ''].filter(Boolean).join(' · '), esc(a.notes || '')]));
   }
   if (on.places) {
     const l = mapPlacesAll();
@@ -1255,9 +1418,10 @@ function reportHTML(o, word) {
   }
   if (on.media) {
     const l = [...c.media]; const ph = l.filter(x => x.kind === 'photo' && (x.data || x.url));
+    const linked = x => { const a = x.attrId && c.attr.find(y => y.id === x.attrId), sy = x.stayId && (c.stay.find(y => y.id === x.stayId) || c.eat.find(y => y.id === x.stayId)); return [a ? '🎢 ' + a.name : '', sy ? (c.stay.some(y => y.id === sy.id) ? '🏨 ' : '🍽️ ') + sy.name : ''].filter(Boolean).join(', '); };
     h += '<h2>Photos & documents</h2>';
-    if (o.photos && !word && ph.length) h += `<div class="rp-ph">${ph.map(x => `<figure><img src="${esc(x.data || x.url)}" alt=""><figcaption>${esc(x.title)}</figcaption></figure>`).join('')}</div>`;
-    h += rTable(['Titre', 'Type', 'Date', 'Lien'], l.filter(x => x.url || word || !o.photos || x.kind !== 'photo').map(x => [esc(x.title), esc(lab([['photo', 'Photo'], ['billet', 'Billet'], ['resa', 'Réservation'], ['doc', 'Document'], ['lien', 'Lien']], x.kind)), esc(x.date ? fmtDate(x.date) : ''), x.url ? lnk(x.url, x.url.length > 60 ? x.url.slice(0, 57) + '…' : x.url) : (x.data ? '(image intégrée)' : '')]));
+    if (o.photos && !word && ph.length) h += `<div class="rp-ph">${ph.map(x => `<figure><img src="${esc(x.data || x.url)}" alt=""><figcaption>${esc(x.title)}${linked(x) ? ' · ' + esc(linked(x)) : ''}</figcaption></figure>`).join('')}</div>`;
+    h += rTable(['Titre', 'Type', 'Lié à', 'Date', 'Lien'], l.filter(x => x.url || word || !o.photos || x.kind !== 'photo').map(x => [esc(x.title), esc(lab([['photo', 'Photo'], ['video', 'Vidéo'], ['billet', 'Billet'], ['resa', 'Réservation'], ['doc', 'Document'], ['lien', 'Lien']], x.kind)), esc(linked(x)), esc(x.date ? fmtDate(x.date) : ''), x.url ? lnk(x.url, x.url.length > 60 ? x.url.slice(0, 57) + '…' : x.url) : (x.data ? '(image intégrée)' : '')]));
   }
   h += `<p class="rp-mut" style="margin-top:18px">Généré le ${new Date().toLocaleDateString('fr-BE', {day: 'numeric', month: 'long', year: 'numeric'})} avec ParkTrip.</p>`;
   return h;
@@ -1288,7 +1452,7 @@ function buildSheets() {
   S.push({name: 'Hébergement', rows: [['Nom', 'Type', 'Arrivée', 'Départ', 'Nuits', 'Statut', 'Prix estimé', 'Devise', 'Prix (' + base + ')', 'Prix / nuit (' + base + ')', 'Petit-déj.', 'Parc proche', 'Distance', 'Adresse', 'Réf.', 'Lien', 'Annulation', 'À réserver avant', 'Notes'], ...c.stay.map(s => [s.name, lab(STYPES, s.type), s.checkin || '', s.checkout || '', nightsOf(s) || '', s.status, mo(s.price), curOf(s), has(s.price) ? M(toBase(s.price, s.cur)) : '', has(s.price) && nightsOf(s) ? M(toBase(s.price, s.cur) / nightsOf(s)) : '', s.breakfast || '', s.park || '', s.dist || '', s.address || '', s.ref || '', s.link || '', s.cancel || '', s.bookBy || '', s.notes || ''])]});
   S.push({name: 'Restauration', rows: [['Nom', 'Type', 'Date', 'Heure', 'Lieu', 'Statut', 'Prix / pers.', 'Devise', 'Personnes', 'Total (' + base + ')', 'Adresse', 'Lien', 'À réserver avant', 'Notes'], ...c.eat.map(e => [e.name, lab(ETYPES, e.type), e.date || '', e.time || '', e.park || '', e.status, mo(e.pricePP), curOf(e), num(e.ppl) || peopleArr().length || '', has(e.pricePP) ? M(eatTotal(e)) : '', e.address || '', e.link || '', e.bookBy || '', e.notes || ''])]});
   S.push({name: 'Transports', rows: [['Date départ', 'Heure départ', 'Fuseau départ', 'Date arrivée', 'Heure arrivée', 'Fuseau arrivée', 'Durée', 'Mode', 'Départ', 'Destination', 'Statut', 'Prix estimé', 'Devise', 'Prix (' + base + ')', 'Réf.', 'Lien', 'À réserver avant', 'Notes'], ...c.trans.map(r => [r.date || '', r.time || '', zOf(r.tz), r.adate || r.date || '', r.arr || '', zOf(r.atz) || zOf(r.tz), durationTxt(r), lab(TMODES, r.mode), r.from || '', r.to || '', r.status, mo(r.price), curOf(r), has(r.price) ? M(toBase(r.price, r.cur)) : '', r.ref || '', r.link || '', r.bookBy || '', r.notes || ''])]});
-  S.push({name: 'Billets', rows: [['Nom', 'Type', 'Parc', 'Statut', 'Du', 'Au', 'Quantité', 'Prix unitaire', 'Devise', 'Total (' + base + ')', 'Réf.', 'Lien', 'À acheter avant', 'Notes'], ...c.tick.map(k => [k.name, lab(TKINDS, k.kind), k.park || '', k.status, k.from || '', k.to || '', nq(k.qty), mo(k.price), curOf(k), has(k.price) ? M(toBase(tickRaw(k), k.cur)) : '', k.ref || '', k.link || '', k.bookBy || '', k.notes || ''])]});
+  S.push({name: 'Billets', rows: [['Nom', 'Type', 'Parcs couverts', 'Jours d\'entrée', 'Park Hopper', 'Statut', 'Du', 'Au', 'Quantité', 'Prix unitaire', 'Devise', 'Total (' + base + ')', 'Réf.', 'Lien', 'À acheter avant', 'Notes'], ...c.tick.map(k => [k.name, lab(TKINDS, k.kind), tParks(k).join(' + '), has(k.nDays) ? num(k.nDays) : '', k.hopper ? 'Oui' : '', k.status, k.from || '', k.to || '', nq(k.qty), mo(k.price), curOf(k), has(k.price) ? M(toBase(tickRaw(k), k.cur)) : '', k.ref || '', k.link || '', k.bookBy || '', k.notes || ''])]});
   const brows = [...c.budget].sort((a, b) => BCATS.indexOf(a.cat) - BCATS.indexOf(b.cat));
   S.push({name: 'Budget', rows: [['Libellé', 'Catégorie', 'Date', 'Base', 'Montant', 'Devise', 'Quantité', 'Total devise d\'origine', 'Total (' + base + ')', 'Notes'], ...brows.map(b => [b.label, b.cat, b.date || '', b.basis === 'personne' ? 'Par personne' : 'Groupe', M(b.unit ?? b.planned), curOf(b), (b.qty === '' || b.qty == null) ? 1 : num(b.qty), M(lineRaw(b)), M(lineTotal(b)), b.notes || '']), ['TOTAL', '', '', '', '', '', '', '', M(budgetTotal()), '']]});
   S.push({name: 'Taux de change', rows: [['Devise', 'Valeur de 1 unité en ' + base, 'Date du taux'], ...usedCurs().map(x => [x, hasRate(x) ? num(t.fx[x]) : '', t.fxDate || ''])]});
@@ -1374,7 +1538,7 @@ async function importFile(file) {
 }
 function demoTrip() {
   const d0 = new Date(Date.now() + 30 * 864e5), f = n => new Date(d0.getTime() + n * 864e5).toLocaleDateString('sv-SE');
-  const t = newTrip({name: 'Exemple – Week-end parcs', start: f(0), end: f(2), cur: 'EUR', target: 600, people: 'Antoine, Ami 1, Ami 2, Ami 3', parks: 'Walibi Belgium, Bobbejaanland', notes: 'Trip d\'exemple : modifiez ou supprimez-le librement.'});
+  const t = newTrip({name: 'Exemple – Week-end parcs', start: f(0), end: f(2), cur: 'EUR', target: 600, people: 'Antoine, Ami 1, Ami 2, Ami 3', notes: 'Trip d\'exemple : modifiez ou supprimez-le librement.'});
   const a = (name, park, type, thrill, prio, rank, extra = {}) => ({id: uid(), name, park, type, thrill, prio, rank, status: 'À faire', _u: now(), ...extra});
   const A = [a('Exemple coaster lancé', 'Walibi Belgium', 'launch', 5, 'must', 1, {hgt: 40, spd: 100, inv: 2, minH: 130, wait: 30, notes: 'Description, ressenti attendu, conseils (single rider, heures creuses…).'}),
     a('Exemple coaster familial', 'Walibi Belgium', 'family', 2, 'want', 2, {minH: 100}), a('Exemple dark ride', 'Bobbejaanland', 'dark', 2, 'bonus', 3)];
@@ -1384,8 +1548,9 @@ function demoTrip() {
   t.c.stay = [{id: uid(), name: 'Exemple hôtel proche du parc', type: 'hotel', status: 'Idée', checkin: f(0), checkout: f(2), checkinTime: '15:00', price: 240, breakfast: 'En option', park: 'Walibi Belgium', dist: '10 min en voiture', address: 'Wavre, Belgique', lat: '', lng: '', _u: now()}];
   t.c.eat = [{id: uid(), name: 'Exemple restaurant du parc', type: 'inpark', status: 'Idée', date: f(0), time: '12:30', pricePP: 18, ppl: '', park: 'Walibi Belgium', _u: now()}];
   t.c.trans = [{id: uid(), mode: 'voiture', from: 'Wavre', to: 'Walibi Belgium', date: f(0), time: '09:00', status: 'À réserver', _u: now()}];
-  t.c.tick = [{id: uid(), name: 'Billet 1 jour (exemple)', kind: 'entree', park: 'Walibi Belgium', status: 'À acheter', qty: 4, price: 40, cur: 'EUR', from: f(0), to: f(0), bookBy: f(-7), _u: now()}];
+  t.c.tick = [{id: uid(), name: 'Billet 1 jour (exemple)', kind: 'entree', parks: ['Walibi Belgium'], status: 'À acheter', qty: 4, price: 40, cur: 'EUR', from: f(0), to: f(0), bookBy: f(-7), _u: now()}];
   t.c.park = [{id: uid(), name: 'Walibi Belgium', country: 'Belgique', tz: 'Europe/Brussels', lat: 50.7, lng: 4.59, prices: [{id: uid(), label: 'Billet 1 jour (exemple à remplacer)', kind: 'entree', per: 'personne/jour', price: 40, cur: 'EUR', date: todayStr()}], _u: now()}];
+  t.c.park.push({id: 'pk-bobbejaanland', name: 'Bobbejaanland', country: 'Belgique', tz: 'Europe/Brussels', prices: [], _u: now()});
   t.dayMeta[f(0)] = {title: 'Journée coasters', park: 'Walibi Belgium', notes: 'Description générale de la journée : objectif, ordre des attractions, plan B en cas de pluie…'};
   t.c.todo = [{id: uid(), text: 'Acheter les billets en ligne', cat: 'Réservations', prio: '1', due: f(-7), done: false, _u: now()}, {id: uid(), text: 'Vérifier les horaires d\'ouverture', cat: 'Avant le départ', prio: '2', done: false, _u: now()}];
   return t;
@@ -1418,7 +1583,7 @@ document.addEventListener('click', async e => {
     case 'attr-down': moveAttr(id, 1); break;
     case 'attr-plan': { const x = C('attr').find(y => y.id === id); editItem('prog', null, {kind: 'attraction', title: x.name, park: x.park, attrId: x.id, date: allDates()[0] || ''}); break; }
     case 'link-budget': { const x = C(col).find(y => y.id === id); budgetFor(col, x, true); persist(); render(); toast('Ligne ajoutée au budget (liée)'); break; }
-    case 'addmode': UI.addMode = !UI.addMode; render(); break;
+    case 'addmode': UI.addMode = UI.addMode === el.dataset.mode ? false : el.dataset.mode; render(); break;
     case 'place-go': { const p = mapPlaces().find(y => y.id === id); if (MAP && p) { MAP.flyTo([p.lat, p.lng], 15); MAP._mk[p.id]?.openPopup(); } break; }
     case 'geo-add': { const r = UI.geo[+el.dataset.i]; editItem('places', null, {name: r.display_name.split(',')[0], address: r.display_name, lat: +(+r.lat).toFixed(6), lng: +(+r.lon).toFixed(6), day: UI.mapDay}); break; }
     case 'stay-plan': { const x = C('stay').find(y => y.id === id); editItem('prog', null, {kind: 'hotel', title: 'Arrivée : ' + x.name, date: x.checkin || allDates()[0] || '', time: x.checkinTime || '', stayId: x.id, park: x.park || ''}); break; }
@@ -1436,12 +1601,19 @@ document.addEventListener('click', async e => {
     case 'park-logo': UI.gMode = {t: 'parkLogo', id}; $('#gFile').click(); break;
     case 'park-find': findPark(C('park').find(y => y.id === id)); break;
     case 'park-find-new': findPark(null); break;
-    case 'park-live': parkRun('live', id); break;
+    case 'park-rides': parkRun('rides', id); break;
+    case 'rides-toggle': { const p = C('park').find(y => y.id === id); if (!p) break; if (UI.ropen[id]) { UI.ropen[id] = false; render(); } else if (!p.rides && (p.tpId || p.qtId)) parkRun('rides', id); else { UI.ropen[id] = true; render(); } break; }
+    case 'rides-paste': pasteRides(C('park').find(y => y.id === id)); break;
+    case 'rides-all': case 'rides-none': { const p = C('park').find(y => y.id === id), have = attrHave(p), sel = UI.rsel[id] = UI.rsel[id] || new Set(); $$('input[data-rsel="' + id + '"]').forEach(cb => { if (cb.disabled || cb.closest('.rrow').style.display === 'none') return; cb.checked = a === 'rides-all'; const i = +cb.dataset.i; if (cb.checked) sel.add(i); else sel.delete(i); }); updRcnt(id); break; }
+    case 'rides-add': addRides(id); break;
+    case 'park-merge': mergeModal(id, el.dataset.b); break;
+    case 'geo-park': { const r = UI.geo[+el.dataset.i], parts = r.display_name.split(','); const nm = resolvePark(parts[0].trim()), pk = C('park').find(x => x.name === nm); const ch = pk && fillPark(pk, {lat: +(+r.lat).toFixed(6), lng: +(+r.lon).toFixed(6), country: parts[parts.length - 1].trim()}); persist(); render(); toast(ch ? '🎢 Parc « ' + nm + ' » enregistré avec ses coordonnées' : 'Parc « ' + nm + ' » déjà présent', 3000); break; }
+    case 'ent-photo': UI.gMode = {t: 'ent', id}; $('#gFile').click(); break;
+    case 'ent-link': { const x = C('stay').find(y => y.id === id) || C('eat').find(y => y.id === id); editItem('media', null, {stayId: id, kind: 'lien', title: 'Document : ' + (x ? x.name : ''), date: todayStr()}); break; }
     case 'park-hours': parkRun('hours', id); break;
     case 'park-wx': parkRun('wx', id); break;
     case 'park-wiki': wikiPick(C('park').find(y => y.id === id)); break;
     case 'park-apply': applyPark(id, el.dataset.what); break;
-    case 'park-add-attr': { const p = C('park').find(y => y.id === id), r = pd(id).live.rides[+el.dataset.i]; upsert('attr', {id: uid(), name: r.name, park: p.name, type: 'coaster', thrill: 3, prio: 'want', status: 'À faire', rank: Math.max(0, ...C('attr').map(a => a.rank || 0)) + 1}); toast('＋ ' + r.name + ' ajoutée à vos attractions'); break; }
     case 'price-edit': editPrice(id, el.dataset.pid); break;
     case 'price-add': { const p = C('park').find(y => y.id === id); addFromPrice(p, p.prices.find(y => y.id === el.dataset.pid)); persist(); render(); toast('Ajouté (statut « Idée » / ligne de budget)'); break; }
     case 'price-all': { const p = C('park').find(y => y.id === id); let n = 0; p.prices.filter(x => x.price !== '' && x.price != null && !C('tick').some(k => k.psrc === x.id) && !C('budget').some(b => b.psrc === x.id)).forEach(x => { addFromPrice(p, x); n++; }); persist(); render(); toast(n + ' ligne(s) ajoutée(s)'); break; }
@@ -1472,15 +1644,17 @@ document.addEventListener('change', e => {
   else if (t.dataset && t.dataset.rep) { UI.rep.on[t.dataset.rep] = t.checked; render(); }
   else if (t.id === 'repPh') { UI.rep.photos = t.checked; render(); }
   else if (t.id === 'fileIn') { importPhotos([...t.files]); t.value = ''; }
-  else if (t.id === 'gFile') { const md = UI.gMode, files = [...t.files]; t.value = ''; if (!md || !files.length) return; if (md.t === 'attr') importPhotos(files, md.id); else if (md.t === 'parkLogo') compressLogo(files[0]).then(d => { const p = C('park').find(x => x.id === md.id); p.logo = d; upsert('park', p); toast('Logo enregistré'); }).catch(e => toast(e.message)); }
+  else if (t.id === 'gFile') { const md = UI.gMode, files = [...t.files]; t.value = ''; if (!md || !files.length) return; if (md.t === 'attr') importPhotos(files, md.id); else if (md.t === 'ent') importPhotos(files, '', md.id); else if (md.t === 'parkLogo') compressLogo(files[0]).then(d => { const p = C('park').find(x => x.id === md.id); p.logo = d; upsert('park', p); toast('Logo enregistré'); }).catch(e => toast(e.message)); }
   else if (t.dataset && t.dataset.fx) { const v = parseFloat(t.value); if (v > 0) { T().fx[t.dataset.fx] = v; T().fxDate = 'manuel'; T()._m = now(); persist(); render(); } }
+  else if (t.dataset && t.dataset.rsel) { const sel = UI.rsel[t.dataset.rsel] = UI.rsel[t.dataset.rsel] || new Set(), i = +t.dataset.i; if (t.checked) sel.add(i); else sel.delete(i); updRcnt(t.dataset.rsel); }
+  else if (t.dataset && t.dataset.rb) { RB()[t.dataset.rb] = t.value; }
   else if (t.id === 'qcCur') qc()
   else if (t.name === 'mode' && t.form && t.form.elements.atz && t.value === 'avion') { const f = t.form.elements, tr = T(); if (!f.tz.value && tr.htz) f.tz.value = tr.htz; if (!f.atz.value && tr.tz) f.atz.value = tr.tz; }
   else if (t.id === 'impIn') { if (t.files[0]) importFile(t.files[0]); t.value = ''; }
 });
 let aqT;
 const qc = () => { const a = parseFloat($('#qcAmt')?.value), c = $('#qcCur')?.value; const o = $('#qcOut'); if (o) o.textContent = isFinite(a) && c ? `${moneyIn(a, c)} = ${money(toBase(a, c))}` : '—'; };
-document.addEventListener('input', e => { if (e.target.id === 'qcAmt') qc(); if (e.target.id === 'aq') { UI.attrF.q = e.target.value; clearTimeout(aqT); aqT = setTimeout(() => { render(); const i = $('#aq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
+document.addEventListener('input', e => { const fl = e.target.dataset && e.target.dataset.rfilter; if (fl) { const toks = normN(e.target.value); $$('.ridelist .rrow').forEach(r => { r.style.display = !toks || r.dataset.n.includes(toks) ? '' : 'none'; }); } if (e.target.id === 'qcAmt') qc(); if (e.target.id === 'aq') { UI.attrF.q = e.target.value; clearTimeout(aqT); aqT = setTimeout(() => { render(); const i = $('#aq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); } });
 document.addEventListener('submit', e => {
   if (e.target.id === 'quickTodo') { e.preventDefault(); const v = $('#qt').value.trim(); if (v) upsert('todo', {id: uid(), text: v, cat: 'Avant le départ', prio: '2', done: false}); }
   if (e.target.id === 'geoForm') { e.preventDefault(); const q = $('#geoq').value.trim(); if (q) geocode(q); }
